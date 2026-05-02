@@ -36,13 +36,13 @@
         <details class="accordion" open>
           <summary>Mali Veriler</summary>
           <div class="accordion-body grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <div data-field><label class="field-label">Aktif toplamı</label><input class="input" name="assets" type="number"></div>
-            <div data-field><label class="field-label">Pasif toplamı</label><input class="input" name="liabilities" type="number"></div>
-            <div data-field><label class="field-label">Hasılat</label><input class="input" name="revenue" type="number"></div>
-            <div data-field><label class="field-label">Brüt kâr</label><input class="input" name="grossProfit" type="number"></div>
-            <div data-field><label class="field-label">Net kâr</label><input class="input" name="netProfit" type="number"></div>
-            <div data-field><label class="field-label">Özkaynak</label><input class="input" name="equity" type="number"></div>
-            <div data-field><label class="field-label">Yabancı kaynak</label><input class="input" name="debt" type="number"></div>
+            <div data-field><label class="field-label">Aktif toplamı</label><input class="input" name="assets" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Pasif toplamı</label><input class="input" name="liabilities" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Hasılat</label><input class="input" name="revenue" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Brüt kâr</label><input class="input" name="grossProfit" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Net kâr</label><input class="input" name="netProfit" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Özkaynak</label><input class="input" name="equity" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Yabancı kaynak</label><input class="input" name="debt" data-money inputmode="numeric" placeholder="0 TL"></div>
           </div>
         </details>
 
@@ -58,13 +58,16 @@
           <div class="accordion-body grid gap-4 md:grid-cols-3">
             <div data-field><label class="field-label">Ortalama vade</label><input class="input" name="term" value="45 gün"></div>
             <div data-field><label class="field-label">Ödeme koşulu</label><input class="input" name="paymentTerm" value="30% peşin, 70% teslim sonrası"></div>
-            <div data-field><label class="field-label">Ticari kredi limiti</label><input class="input" name="tradeLimit" type="number" value="8500000"></div>
+            <div data-field><label class="field-label">Ticari kredi limiti</label><input class="input" name="tradeLimit" data-money inputmode="numeric" value="8500000"></div>
           </div>
         </details>
 
         <details class="accordion" open>
           <summary>Bankalar ve Banka Verileri</summary>
           <div class="accordion-body table-wrap">
+            <div class="mb-3 flex flex-wrap gap-2">
+              <button class="btn btn-secondary" data-import-section="banks" type="button"><i data-lucide="file-up" class="h-4 w-4"></i> Banka Verisini İçe Aktar</button>
+            </div>
             <table class="data-table" id="banksTable"></table>
           </div>
         </details>
@@ -72,8 +75,8 @@
         <details class="accordion">
           <summary>Bekleyen ve Yapılan Tahsilat</summary>
           <div class="accordion-body grid gap-4 xl:grid-cols-2">
-            <div><h3 class="mb-3 font-black text-text-dark">Bekleyen Tahsilat</h3><div class="table-wrap"><table class="data-table" id="pendingCollections"></table></div></div>
-            <div><h3 class="mb-3 font-black text-text-dark">Yapılan Tahsilat</h3><div class="table-wrap"><table class="data-table" id="paidCollections"></table></div></div>
+            <div><div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-text-dark">Bekleyen Tahsilat</h3><button class="btn btn-secondary" data-import-section="pendingCollections" type="button"><i data-lucide="file-up" class="h-4 w-4"></i> İçe Aktar</button></div><div class="table-wrap"><table class="data-table" id="pendingCollections"></table></div></div>
+            <div><div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-text-dark">Yapılan Tahsilat</h3><button class="btn btn-secondary" data-import-section="paidCollections" type="button"><i data-lucide="file-up" class="h-4 w-4"></i> İçe Aktar</button></div><div class="table-wrap"><table class="data-table" id="paidCollections"></table></div></div>
           </div>
         </details>
 
@@ -85,15 +88,25 @@
         <details class="accordion">
           <summary>Borç / Alacak Özeti</summary>
           <div class="accordion-body grid gap-4 md:grid-cols-2">
-            <div data-field><label class="field-label">Toplam borç</label><input class="input" name="totalDebt" type="number"></div>
-            <div data-field><label class="field-label">Toplam alacak</label><input class="input" name="totalReceivable" type="number"></div>
-            <div class="md:col-span-2 table-wrap"><table class="data-table" id="maturityTable"></table></div>
+            <div data-field><label class="field-label">Toplam borç</label><input class="input" name="totalDebt" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div data-field><label class="field-label">Toplam alacak</label><input class="input" name="totalReceivable" data-money inputmode="numeric" placeholder="0 TL"></div>
+            <div class="md:col-span-2">
+              <div class="mb-3 flex flex-wrap justify-end gap-2">
+                <button class="btn btn-secondary" data-import-section="maturity" type="button"><i data-lucide="file-up" class="h-4 w-4"></i> Borç/Alacak İçe Aktar</button>
+              </div>
+              <div class="table-wrap"><table class="data-table" id="maturityTable"></table></div>
+            </div>
           </div>
         </details>
 
         <details class="accordion" open>
           <summary>Devam Eden ve Biten İşler</summary>
-          <div class="accordion-body table-wrap"><table class="data-table" id="projectTable"></table></div>
+          <div class="accordion-body">
+            <div class="mb-3 flex flex-wrap justify-end gap-2">
+              <button class="btn btn-secondary" data-import-section="projects" type="button"><i data-lucide="file-up" class="h-4 w-4"></i> İşleri İçe Aktar</button>
+            </div>
+            <div class="table-wrap"><table class="data-table" id="projectTable"></table></div>
+          </div>
         </details>
       </form>
 
@@ -106,8 +119,10 @@
           </div>
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <button class="btn btn-secondary w-full" id="mockUpload" type="button"><i data-lucide="upload-cloud" class="h-5 w-5"></i> Belge Yükle</button><input id="financialReportFile" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png">
+            <button class="btn btn-secondary w-full" id="importAllBtn" type="button"><i data-lucide="file-input" class="h-5 w-5"></i> Tüm Verileri İçe Aktar</button>
             <button class="btn btn-primary w-full" id="analyzeBtn" type="button"><i data-lucide="sparkles" class="h-5 w-5"></i> AI Finansal Analiz Üret</button>
           </div>
+          <input id="dataImportFile" class="hidden" type="file" accept=".json,.csv,text/csv,application/json">
           <div id="analysisLoading" class="mt-5 hidden">
             <div class="skeleton mb-3 h-7"></div>
             <div class="skeleton mb-3 h-20"></div>
@@ -148,107 +163,615 @@
     const companySelect = document.querySelector("#companyId");
     companySelect.innerHTML = MockData.companies.map((company) => `<option value="${company.id}">${company.name}</option>`).join("");
 
-    function moneyInput(name, value) {
-      const input = document.querySelector(`[name="${name}"]`);
-      if (input) input.value = value;
+    const moneyFormatter = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
+    const tableSchemas = {
+      banks: {
+        selector: "#banksTable",
+        storageKey: "financial-report-banks",
+        columns: [
+          { key: "name", label: "Banka", type: "text", noDigits: true, required: true, placeholder: "Garanti BBVA" },
+          { key: "accountNo", label: "IBAN", type: "iban", required: true, placeholder: "TR00 0000 0000 0000 0000 0000 00" },
+          { key: "balance", label: "Bakiye", type: "money", required: true },
+          { key: "creditLimit", label: "Kredi Limiti", type: "money", required: true },
+          { key: "usage", label: "Kullanım", type: "money", required: true }
+        ]
+      },
+      pendingCollections: {
+        selector: "#pendingCollections",
+        storageKey: "financial-report-pending",
+        columns: [
+          { key: "date", label: "Tarih", type: "date", required: true },
+          { key: "customer", label: "Müşteri", type: "text", required: true },
+          { key: "invoiceNo", label: "Fatura No", type: "text" },
+          { key: "amount", label: "Tutar", type: "money", required: true },
+          { key: "due", label: "Vade", type: "date", required: true },
+          { key: "status", label: "Durum", type: "select", options: ["Bekliyor", "Riskli", "Gecikti", "Tahsil Edilecek", "Diğer"] }
+        ]
+      },
+      paidCollections: {
+        selector: "#paidCollections",
+        storageKey: "financial-report-paid",
+        columns: [
+          { key: "date", label: "Tarih", type: "date", required: true },
+          { key: "customer", label: "Müşteri", type: "text", required: true },
+          { key: "invoiceNo", label: "Fatura No", type: "text" },
+          { key: "amount", label: "Tutar", type: "money", required: true },
+          { key: "due", label: "Vade", type: "date" },
+          { key: "status", label: "Durum", type: "select", options: ["Ödendi", "Kısmi Ödendi", "Mahsup Edildi", "Diğer"] }
+        ]
+      },
+      maturity: {
+        selector: "#maturityTable",
+        storageKey: "financial-report-maturity",
+        columns: [
+          { key: "label", label: "Vade", type: "select", options: ["0-30 gün", "31-60 gün", "61-90 gün", "90+ gün", "Diğer"] },
+          { key: "debt", label: "Borç", type: "money", required: true },
+          { key: "receivable", label: "Alacak", type: "money", required: true }
+        ]
+      },
+      projects: {
+        selector: "#projectTable",
+        storageKey: "financial-report-projects",
+        columns: [
+          { key: "name", label: "Proje", type: "text", required: true },
+          { key: "status", label: "Durum", type: "select", options: ["Devam", "Bitti", "Planlandı", "Beklemede", "İptal", "Diğer"] },
+          { key: "amount", label: "Tutar", type: "money", required: true },
+          { key: "start", label: "Başlangıç", type: "date", required: true },
+          { key: "end", label: "Bitiş", type: "date" }
+        ]
+      }
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
     }
 
-    function renderEditableTable(id, headers, rows, cells) {
-      document.querySelector(id).innerHTML = `<thead><tr>${headers.map((header) => `<th>${header}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${cells(row).map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    function selectedCompanyId() {
+      return companySelect.value || "default";
+    }
+
+    function companyStorageKey(baseKey, companyId = selectedCompanyId()) {
+      return `${baseKey}-${companyId}`;
+    }
+
+    function reportDraftKey() {
+      return companyStorageKey("financial-report-draft");
+    }
+
+    function normalizeMoney(value) {
+      const text = String(value ?? "").replace(/[^\d,-]/g, "").replace(",", ".");
+      const number = Number.parseFloat(text);
+      return Number.isFinite(number) ? Math.max(0, Math.round(number)) : 0;
+    }
+
+    function formatMoney(value) {
+      return moneyFormatter.format(normalizeMoney(value));
+    }
+
+    function setMoneyInput(input, value) {
+      input.dataset.rawValue = String(normalizeMoney(value));
+      input.value = formatMoney(value);
+    }
+
+    function bindMoneyInput(input) {
+      input.addEventListener("beforeinput", (event) => {
+        if (event.data && !/[\d.,]/.test(event.data)) event.preventDefault();
+      });
+      input.addEventListener("focus", () => { input.value = input.dataset.rawValue || ""; });
+      input.addEventListener("input", () => {
+        input.value = input.value.replace(/[^\d.,]/g, "");
+        input.dataset.rawValue = String(normalizeMoney(input.value));
+      });
+      input.addEventListener("blur", () => setMoneyInput(input, input.value));
+      setMoneyInput(input, input.value || input.dataset.rawValue || 0);
+    }
+
+    function normalizeIban(value) {
+      return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function formatIban(value) {
+      return normalizeIban(value).replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    function mod97(value) {
+      let remainder = 0;
+      for (const char of value) remainder = (remainder * 10 + Number(char)) % 97;
+      return remainder;
+    }
+
+    function isValidTurkishIban(value) {
+      const iban = normalizeIban(value);
+      if (!/^TR\d{24}$/.test(iban)) return false;
+      const rearranged = `${iban.slice(4)}${iban.slice(0, 4)}`;
+      const numeric = rearranged.replace(/[A-Z]/g, (char) => String(char.charCodeAt(0) - 55));
+      return mod97(numeric) === 1;
+    }
+
+    function setCellError(input, message = "") {
+      const wrap = input.closest(".editable-cell");
+      input.toggleAttribute("aria-invalid", Boolean(message));
+      let error = wrap?.querySelector(".cell-error");
+      if (!error && message && wrap) {
+        error = document.createElement("p");
+        error.className = "cell-error";
+        wrap.appendChild(error);
+      }
+      if (error) error.textContent = message;
+      if (error && !message) error.remove();
+    }
+
+    function valueForColumn(cell, column) {
+      if (column.type === "select") {
+        const select = cell.querySelector("select");
+        const other = cell.querySelector("[data-other-input]");
+        return select?.value === "Diğer" ? other?.value.trim() || "Diğer" : select?.value || "";
+      }
+      const input = cell.querySelector("input");
+      if (!input) return "";
+      if (column.type === "money") return normalizeMoney(input.dataset.rawValue || input.value);
+      if (column.type === "iban") return formatIban(input.value);
+      if (column.type === "date") return isoDate(input.value);
+      return input.value.trim();
+    }
+
+    function validateCell(cell, column) {
+      const value = valueForColumn(cell, column);
+      const input = cell.querySelector("input, select");
+      if (!input) return true;
+      if (column.required && !String(value).trim()) {
+        setCellError(input, "Bu alan zorunlu.");
+        return false;
+      }
+      if (column.type === "iban" && value && !isValidTurkishIban(value)) {
+        setCellError(input, "Geçerli bir Türkiye IBAN'ı girin.");
+        return false;
+      }
+      if (column.type === "date" && value && !isoDate(value)) {
+        setCellError(input, "Tarihi gg.aa.yyyy formatında girin.");
+        return false;
+      }
+      setCellError(input, "");
+      return true;
+    }
+
+    function moneyInput(name, value) {
+      const input = document.querySelector(`[name="${name}"]`);
+      if (input) setMoneyInput(input, value);
+    }
+
+    function isoDate(value) {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+      const match = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      if (!match) return "";
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function displayDate(value) {
+      const iso = isoDate(value);
+      if (!iso) return String(value || "");
+      const [year, month, day] = iso.split("-");
+      return `${day}.${month}.${year}`;
+    }
+
+    function maskDateInput(input) {
+      const digits = input.value.replace(/\D/g, "").slice(0, 8);
+      input.value = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join(".");
+    }
+
+    function commitEditableInput(input, column, td) {
+      if (column?.type === "date") input.value = displayDate(input.value);
+      validateCell(td, column);
+      saveManagedTable(td.closest("table"));
+      input.blur();
+    }
+
+    function normalizeStatus(value, options) {
+      const text = String(value || "").trim();
+      return options.includes(text) ? text : text || options[0];
+    }
+
+    function createCell(column, row = {}) {
+      const value = row[column.key] ?? "";
+      const td = document.createElement("td");
+      const wrap = document.createElement("div");
+      wrap.className = "editable-cell";
+      td.appendChild(wrap);
+
+      if (column.type === "select") {
+        const selected = normalizeStatus(value, column.options);
+        const select = document.createElement("select");
+        select.className = "select min-w-[150px]";
+        select.innerHTML = column.options.map((option) => `<option ${option === selected ? "selected" : ""}>${escapeHtml(option)}</option>`).join("");
+        const other = document.createElement("input");
+        other.className = "input mt-2 min-w-[150px]";
+        other.dataset.otherInput = "";
+        other.placeholder = "Durum yazın";
+        other.value = column.options.includes(value) ? "" : value;
+        other.hidden = selected !== "Diğer";
+        select.addEventListener("change", () => {
+          other.hidden = select.value !== "Diğer";
+          validateCell(td, column);
+          saveManagedTable(td.closest("table"));
+        });
+        other.addEventListener("input", () => saveManagedTable(td.closest("table")));
+        other.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          validateCell(td, column);
+          saveManagedTable(td.closest("table"));
+          other.blur();
+        });
+        wrap.append(select, other);
+        return td;
+      }
+
+      const input = document.createElement("input");
+      input.className = "input min-w-[150px]";
+      input.placeholder = column.placeholder || "";
+      input.required = Boolean(column.required);
+      if (column.type === "date") {
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.maxLength = 10;
+        input.placeholder = "gg.aa.yyyy";
+        input.value = displayDate(value);
+      } else {
+        input.type = "text";
+        input.value = column.type === "iban" ? formatIban(value) : value;
+      }
+
+      if (column.type === "money") {
+        input.inputMode = "numeric";
+        bindMoneyInput(input);
+      } else if (column.type === "iban") {
+        input.inputMode = "text";
+        input.maxLength = 32;
+        input.addEventListener("input", () => {
+          input.value = formatIban(input.value);
+          validateCell(td, column);
+        });
+        input.addEventListener("blur", () => validateCell(td, column));
+      } else if (column.noDigits) {
+        input.addEventListener("beforeinput", (event) => {
+          if (event.data && /\d/.test(event.data)) event.preventDefault();
+        });
+        input.addEventListener("input", () => { input.value = input.value.replace(/\d/g, ""); });
+      }
+      input.addEventListener("input", () => {
+        if (column.type === "date") maskDateInput(input);
+        validateCell(td, column);
+        saveManagedTable(td.closest("table"));
+      });
+      input.addEventListener("change", () => {
+        validateCell(td, column);
+        saveManagedTable(td.closest("table"));
+      });
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commitEditableInput(input, column, td);
+      });
+      input.addEventListener("blur", () => {
+        if (column.type === "date") input.value = displayDate(input.value);
+        validateCell(td, column);
+      });
+      wrap.appendChild(input);
+      return td;
     }
 
     function tableValues(table) {
-      const headers = Array.from(table.querySelectorAll("thead th")).slice(0, -1).map((th) => th.textContent.trim());
+      const schema = tableSchemas[table?.dataset.section];
+      if (!schema) return [];
       return Array.from(table.querySelectorAll("tbody tr")).map((tr) => {
-        const values = Array.from(tr.querySelectorAll("td")).slice(0, headers.length).map((td) => td.querySelector("input")?.value ?? td.textContent.trim());
-        return Object.fromEntries(headers.map((header, index) => [header, values[index] || ""]));
+        const cells = Array.from(tr.querySelectorAll("td")).slice(0, schema.columns.length);
+        return Object.fromEntries(schema.columns.map((column, index) => [column.key, valueForColumn(cells[index], column)]));
       });
     }
 
-    function enhanceEditableTable(id, storageKey) {
-      const table = document.querySelector(id);
-      if (!table) return;
-      table.closest(".table-wrap")?.nextElementSibling?.matches?.("[data-editable-add]") && table.closest(".table-wrap").nextElementSibling.remove();
-      table.dataset.editable = "true";
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (saved?.length) {
-        const headers = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
-        table.querySelector("tbody").innerHTML = saved.map((row) => `<tr>${headers.map((header) => `<td>${row[header] || ""}</td>`).join("")}</tr>`).join("");
-      }
-      const headerRow = table.querySelector("thead tr");
-      if (!headerRow.querySelector("[data-action-head]")) headerRow.insertAdjacentHTML("beforeend", `<th data-action-head>Aksiyon</th>`);
-      const save = () => localStorage.setItem(storageKey, JSON.stringify(tableValues(table)));
-      const makeRowEditable = (tr) => {
-        const dataCells = Array.from(tr.children).slice(0, -1);
-        dataCells.forEach((td) => {
-          if (td.querySelector("input")) return;
-          const text = td.textContent.trim();
-          td.innerHTML = `<input class="input min-w-[140px]" value="${text.replaceAll('"', "&quot;")}">`;
-          td.querySelector("input").addEventListener("input", save);
-        });
-        const actionCell = tr.lastElementChild?.matches("[data-action-cell]") ? tr.lastElementChild : document.createElement("td");
-        actionCell.dataset.actionCell = "";
-        actionCell.innerHTML = `<button class="btn btn-danger icon-btn" type="button" title="Sil"><i data-lucide="trash-2"></i></button>`;
-        if (!actionCell.parentElement) tr.appendChild(actionCell);
-        actionCell.querySelector("button").onclick = () => { tr.remove(); save(); };
-      };
+    function saveManagedTable(table) {
+      if (!table?.dataset.section) return;
+      const schema = tableSchemas[table.dataset.section];
+      localStorage.setItem(companyStorageKey(schema.storageKey, table.dataset.companyId || selectedCompanyId()), JSON.stringify(tableValues(table)));
+    }
+
+    function validateManagedTable(table) {
+      const schema = tableSchemas[table?.dataset.section];
+      if (!schema) return true;
+      let ok = true;
       table.querySelectorAll("tbody tr").forEach((tr) => {
-        tr.insertAdjacentHTML("beforeend", `<td data-action-cell></td>`);
-        makeRowEditable(tr);
+        const cells = Array.from(tr.querySelectorAll("td")).slice(0, schema.columns.length);
+        schema.columns.forEach((column, index) => {
+          if (!validateCell(cells[index], column)) ok = false;
+        });
       });
+      return ok;
+    }
+
+    function renderManagedTable(section, rows = [], options = {}) {
+      const schema = tableSchemas[section];
+      const table = document.querySelector(schema.selector);
+      const companyId = selectedCompanyId();
+      const saved = JSON.parse(localStorage.getItem(companyStorageKey(schema.storageKey, companyId)) || "null");
+      const dataRows = options.preferRows ? rows : saved?.length ? saved : rows;
+      table.dataset.section = section;
+      table.dataset.companyId = companyId;
+      table.innerHTML = `<thead><tr>${schema.columns.map((column) => `<th>${column.label}</th>`).join("")}<th>Aksiyon</th></tr></thead><tbody></tbody>`;
+      const tbody = table.querySelector("tbody");
+      const addRow = (row = {}) => {
+        const tr = document.createElement("tr");
+        schema.columns.forEach((column) => tr.appendChild(createCell(column, row)));
+        const action = document.createElement("td");
+        action.innerHTML = `<button class="btn btn-danger icon-btn" type="button" title="Sil"><i data-lucide="trash-2"></i></button>`;
+        action.querySelector("button").onclick = () => {
+          tr.remove();
+          saveManagedTable(table);
+        };
+        tr.appendChild(action);
+        tbody.appendChild(tr);
+      };
+      dataRows.forEach(addRow);
+
+      const oldButton = table.closest(".table-wrap")?.parentElement?.querySelector(`[data-add-row="${section}"]`);
+      oldButton?.remove();
       const addButton = document.createElement("button");
       addButton.className = "btn btn-secondary mt-3";
-      addButton.dataset.editableAdd = "";
+      addButton.dataset.addRow = section;
       addButton.type = "button";
       addButton.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> Satır Ekle`;
       addButton.onclick = () => {
-        const colCount = table.querySelectorAll("thead th").length - 1;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `${Array.from({ length: colCount }, () => "<td></td>").join("")}<td data-action-cell></td>`;
-        table.querySelector("tbody").appendChild(tr);
-        makeRowEditable(tr);
-        save();
+        addRow();
+        saveManagedTable(table);
         lucide.createIcons();
       };
       table.closest(".table-wrap")?.insertAdjacentElement("afterend", addButton);
-      save();
+      saveManagedTable(table);
     }
 
-    function renderData(data) {
-      Object.entries(data.summary).forEach(([key, value]) => moneyInput(key, value));
-      renderEditableTable("#banksTable", ["Banka", "Hesap No", "Bakiye", "Kredi Limiti", "Kullanım"], data.banks, (b) => [b.name, b.accountNo, Utils.formatCurrency(b.balance), Utils.formatCurrency(b.creditLimit), Utils.formatCurrency(b.usage)]);
-      renderEditableTable("#pendingCollections", ["Tarih", "Müşteri", "Tutar", "Vade", "Durum"], data.pendingCollections, (r) => [Utils.formatDate(r.date), r.customer, Utils.formatCurrency(r.amount), Utils.formatDate(r.due), `<span class="badge ${r.status === "Riskli" ? "badge-danger" : "badge-warning"}">${r.status}</span>`]);
-      renderEditableTable("#paidCollections", ["Tarih", "Müşteri", "Tutar", "Vade", "Durum"], data.paidCollections, (r) => [Utils.formatDate(r.date), r.customer, Utils.formatCurrency(r.amount), Utils.formatDate(r.due), `<span class="badge badge-success">${r.status}</span>`]);
-      renderEditableTable("#maturityTable", ["Vade", "Borç", "Alacak"], data.maturity, (r) => [r.label, Utils.formatCurrency(r.debt), Utils.formatCurrency(r.receivable)]);
-      renderEditableTable("#projectTable", ["Proje", "Durum", "Tutar", "Başlangıç", "Bitiş"], data.projects, (p) => [p.name, `<span class="badge ${p.status === "Devam" ? "badge-info" : "badge-success"}">${p.status}</span>`, Utils.formatCurrency(p.amount), Utils.formatDate(p.start), Utils.formatDate(p.end)]);
-      Charts.line(document.querySelector("#cashflowChart"), data.cashflow.labels, data.cashflow.inflow.map((v, i) => (v - data.cashflow.outflow[i]) * 1000000), "Net Nakit Akışı");
-      enhanceEditableTable("#banksTable", "financial-report-banks");
-      enhanceEditableTable("#pendingCollections", "financial-report-pending");
-      enhanceEditableTable("#paidCollections", "financial-report-paid");
-      enhanceEditableTable("#maturityTable", "financial-report-maturity");
-      enhanceEditableTable("#projectTable", "financial-report-projects");
+    function bindReportMoneyInputs() {
+      document.querySelectorAll("[data-money]").forEach((input) => {
+        if (input.dataset.moneyBound) return;
+        input.dataset.moneyBound = "true";
+        bindMoneyInput(input);
+      });
+    }
+
+    function collectReportDraft() {
+      const form = document.querySelector("#financialForm");
+      const entries = Object.fromEntries(new FormData(form).entries());
+      const summary = {};
+      ["assets", "liabilities", "revenue", "grossProfit", "netProfit", "equity", "debt", "totalDebt", "totalReceivable", "tradeLimit"].forEach((key) => {
+        const input = form.elements[key];
+        if (input) summary[key] = normalizeMoney(input.dataset.rawValue || input.value);
+      });
+      return {
+        summary,
+        history: entries.history || "",
+        term: entries.term || "",
+        paymentTerm: entries.paymentTerm || "",
+        tradeLimit: summary.tradeLimit || 0
+      };
+    }
+
+    function saveReportDraft() {
+      localStorage.setItem(reportDraftKey(), JSON.stringify(collectReportDraft()));
+    }
+
+    function applyReportDraft() {
+      const draft = JSON.parse(localStorage.getItem(reportDraftKey()) || "null");
+      if (!draft) return;
+      if (draft.summary) Object.entries(draft.summary).forEach(([key, value]) => moneyInput(key, value));
+      ["history", "term", "paymentTerm"].forEach((key) => {
+        const input = document.querySelector(`[name="${key}"]`);
+        if (input && draft[key] !== undefined) input.value = draft[key];
+      });
+      if (draft.tradeLimit !== undefined) moneyInput("tradeLimit", draft.tradeLimit);
+    }
+
+    function bindReportDraftInputs() {
+      document.querySelectorAll("#financialForm input, #financialForm textarea, #financialForm select").forEach((input) => {
+        if (input.dataset.draftBound) return;
+        input.dataset.draftBound = "true";
+        input.addEventListener("input", saveReportDraft);
+        input.addEventListener("change", saveReportDraft);
+        input.addEventListener("blur", saveReportDraft);
+      });
+    }
+
+    function parseCsv(text) {
+      const firstLine = text.split(/\r?\n/, 1)[0] || "";
+      const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        const next = text[index + 1];
+        if (char === '"' && quoted && next === '"') {
+          cell += '"';
+          index += 1;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === delimiter && !quoted) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && next === "\n") index += 1;
+          row.push(cell.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      return rows;
+    }
+
+    function normalizeHeader(value) {
+      return String(value || "")
+        .toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i")
+        .replaceAll("ş", "s")
+        .replaceAll("ğ", "g")
+        .replaceAll("ü", "u")
+        .replaceAll("ö", "o")
+        .replaceAll("ç", "c")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function rowsFromCsv(text, schema) {
+      const parsed = parseCsv(text);
+      if (parsed.length < 2) return [];
+      const headerLookup = Object.fromEntries(parsed[0].map((header, index) => [normalizeHeader(header), index]));
+      return parsed.slice(1).map((line) => Object.fromEntries(schema.columns.map((column) => {
+        const candidates = [column.key, column.label, column.label.replace("IBAN", "Hesap No")].map(normalizeHeader);
+        const index = candidates.map((candidate) => headerLookup[candidate]).find((item) => item !== undefined);
+        return [column.key, index === undefined ? "" : line[index]];
+      }))).filter((row) => Object.values(row).some(Boolean));
+    }
+
+    async function readImportFile(file, section) {
+      const text = await file.text();
+      if (/\.json$/i.test(file.name) || file.type.includes("json")) return JSON.parse(text);
+      if (!section) throw new Error("CSV ile tüm veriler içe aktarılamaz. Tüm veri için JSON kullanın.");
+      return rowsFromCsv(text, tableSchemas[section]);
+    }
+
+    function applyImportedData(data, section) {
+      if (section) {
+        const rows = Array.isArray(data) ? data : data?.[section];
+        if (!Array.isArray(rows)) throw new Error("Bu bölüm için dizi formatında veri bekleniyor.");
+        localStorage.setItem(companyStorageKey(tableSchemas[section].storageKey), JSON.stringify(rows));
+        renderManagedTable(section, rows, { preferRows: true });
+        Toast.show("Veriler içe aktarıldı.", { type: "success" });
+        lucide.createIcons();
+        return;
+      }
+
+      if (data.summary) Object.entries(data.summary).forEach(([key, value]) => moneyInput(key, value));
+      ["banks", "pendingCollections", "paidCollections", "maturity", "projects"].forEach((key) => {
+        if (!Array.isArray(data[key])) return;
+        localStorage.setItem(companyStorageKey(tableSchemas[key].storageKey), JSON.stringify(data[key]));
+        renderManagedTable(key, data[key], { preferRows: true });
+      });
+      ["history", "term", "paymentTerm", "tradeLimit"].forEach((key) => {
+        if (data[key] === undefined) return;
+        const input = document.querySelector(`[name="${key}"]`);
+        if (!input) return;
+        if (input.dataset.money !== undefined) setMoneyInput(input, data[key]);
+        else input.value = data[key];
+      });
+      saveReportDraft();
+      Toast.show("Tüm finansal veriler içe aktarıldı.", { type: "success" });
       lucide.createIcons();
     }
 
-    Api.financialReport(companySelect.value).then(renderData);
+    function validateReportBeforeAnalyze() {
+      let ok = true;
+      Object.values(tableSchemas).forEach((schema) => {
+        if (!validateManagedTable(document.querySelector(schema.selector))) ok = false;
+      });
+      document.querySelectorAll("[data-money]").forEach((input) => {
+        if (input.value) setMoneyInput(input, input.dataset.rawValue || input.value);
+      });
+      if (!ok) Toast.show("Lütfen hatalı veya eksik alanları düzeltin.", { type: "error" });
+      return ok;
+    }
+
+    function renderData(data, options = {}) {
+      Object.entries(data.summary).forEach(([key, value]) => moneyInput(key, value));
+      document.querySelector("[name='history']").value = data.history || "Şirket, ihracat odaklı büyüyen bir müşteri portföyüne ve dönemsel üretim kapasitesi yatırımlarına sahiptir.";
+      document.querySelector("[name='term']").value = data.term || "45 gün";
+      document.querySelector("[name='paymentTerm']").value = data.paymentTerm || "30% peşin, 70% teslim sonrası";
+      moneyInput("tradeLimit", data.tradeLimit || 8500000);
+      if (!options.preferRows) applyReportDraft();
+      renderManagedTable("banks", data.banks || [], options);
+      renderManagedTable("pendingCollections", data.pendingCollections || [], options);
+      renderManagedTable("paidCollections", data.paidCollections || [], options);
+      renderManagedTable("maturity", data.maturity || [], options);
+      renderManagedTable("projects", data.projects || [], options);
+      Charts.line(document.querySelector("#cashflowChart"), data.cashflow.labels, data.cashflow.inflow.map((v, i) => (v - data.cashflow.outflow[i]) * 1000000), "Net Nakit Akışı");
+      lucide.createIcons();
+    }
+
+    bindReportMoneyInputs();
+    bindReportDraftInputs();
+    let reportRequestId = 0;
+    async function loadCompanyReport(options = {}) {
+      const requestId = ++reportRequestId;
+      document.querySelector("#analysisResult").innerHTML = "";
+      const data = await Api.financialReport(companySelect.value);
+      if (requestId !== reportRequestId) return;
+      renderData(data, options);
+    }
+    loadCompanyReport();
+    companySelect.addEventListener("change", () => loadCompanyReport());
     const reportFile = document.querySelector("#financialReportFile");
+    const importFile = document.querySelector("#dataImportFile");
+    let importSection = null;
     document.querySelector("#mockUpload").addEventListener("click", () => reportFile.click());
+    document.querySelector("#importAllBtn").addEventListener("click", () => {
+      importSection = null;
+      importFile.value = "";
+      importFile.click();
+    });
+    document.querySelectorAll("[data-import-section]").forEach((button) => {
+      button.addEventListener("click", () => {
+        importSection = button.dataset.importSection;
+        importFile.value = "";
+        importFile.click();
+      });
+    });
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files[0];
+      if (!file) return;
+      try {
+        const data = await readImportFile(file, importSection);
+        applyImportedData(data, importSection);
+      } catch (error) {
+        Toast.show(error.message || "Veriler içe aktarılamadı.", { type: "error" });
+      }
+    });
     reportFile.addEventListener("change", async () => {
       const data = await OcrUpload.handleFinancialReportUpload(reportFile.files[0]);
       if (!data) return;
-      renderData({ ...MockData.financial, ...data });
+      renderData({ ...MockData.financial, ...data }, { preferRows: true });
       document.querySelector("[name='history']").value = data.history;
       document.querySelector("[name='term']").value = data.term;
       document.querySelector("[name='paymentTerm']").value = data.paymentTerm;
-      document.querySelector("[name='tradeLimit']").value = data.tradeLimit;
+      setMoneyInput(document.querySelector("[name='tradeLimit']"), data.tradeLimit);
+      saveReportDraft();
       Toast.show("Finansal rapor alanları AI ile dolduruldu; tüm alanlar manuel düzenlenebilir.", { type: "success" });
     });
     document.querySelector("#analyzeBtn").addEventListener("click", async () => {
+      if (!validateReportBeforeAnalyze()) return;
       const loading = document.querySelector("#analysisLoading");
       const result = document.querySelector("#analysisResult");
       loading.classList.remove("hidden");
       result.innerHTML = "";
-      const payload = { summary: Object.fromEntries(new FormData(document.querySelector("#financialForm")).entries()), consolidated: document.querySelector("#consolidated").checked };
+      const payload = {
+        summary: Object.fromEntries(Array.from(new FormData(document.querySelector("#financialForm")).entries()).map(([key, value]) => {
+          const input = document.querySelector(`[name="${key}"]`);
+          return [key, input?.dataset.money !== undefined ? normalizeMoney(input.dataset.rawValue || input.value) : value];
+        })),
+        banks: tableValues(document.querySelector("#banksTable")),
+        pendingCollections: tableValues(document.querySelector("#pendingCollections")),
+        paidCollections: tableValues(document.querySelector("#paidCollections")),
+        maturity: tableValues(document.querySelector("#maturityTable")),
+        projects: tableValues(document.querySelector("#projectTable")),
+        consolidated: document.querySelector("#consolidated").checked
+      };
       const analysis = await Api.analyzeFinancial(companySelect.value, payload);
       window.setTimeout(() => {
         loading.classList.add("hidden");

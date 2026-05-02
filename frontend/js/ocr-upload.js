@@ -111,9 +111,9 @@
       paymentTerm: "Yurt içi alımlarda 60-90 gün vade, ihracat satışlarında peşin tahsilat",
       tradeLimit: 9600000,
       banks: [
-        { name: "Garanti BBVA", accountNo: "TR12-0006-2000", balance: 450000, creditLimit: 1000000, usage: 250000 },
-        { name: "Akbank", accountNo: "TR98-0004-6000", balance: 320000, creditLimit: 750000, usage: 150000 },
-        { name: "Yapı Kredi", accountNo: "TR45-0006-7010", balance: 580000, creditLimit: 1200000, usage: 380000 }
+        { name: "Garanti BBVA", accountNo: "TR09 0006 2000 0000 1234 5678 9012", balance: 450000, creditLimit: 1000000, usage: 250000 },
+        { name: "Akbank", accountNo: "TR71 0004 6000 0000 9012 3456 7890", balance: 320000, creditLimit: 750000, usage: 150000 },
+        { name: "Yapı Kredi", accountNo: "TR52 0006 7010 0000 7777 8888 9999", balance: 580000, creditLimit: 1200000, usage: 380000 }
       ],
       pendingCollections: [
         { date: "2026-06-01", customer: "ABC Tic. Ltd.", invoiceNo: "OCR-1001", amount: 45000, due: "2026-06-15", status: "Bekliyor" }

@@ -76,6 +76,7 @@
   }
 
   function addExportControl(table, index) {
+    if (table.closest("[data-export-skip='true']")) return;
     if (table.dataset.exportReady === "true") return;
     table.dataset.exportReady = "true";
     const wrapper = table.closest(".surface") || table.parentElement;

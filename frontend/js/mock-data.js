@@ -115,9 +115,9 @@
 
   const financial = {
     banks: [
-      { name: "Garanti BBVA", accountNo: "TR12 0006 2000 0000 1234", balance: 4200000, creditLimit: 8500000, usage: 5100000, spark: [32, 35, 34, 39, 44, 42] },
-      { name: "İş Bankası", accountNo: "TR44 0006 4000 0000 5678", balance: 2800000, creditLimit: 6200000, usage: 2400000, spark: [25, 27, 31, 28, 34, 36] },
-      { name: "Akbank", accountNo: "TR98 0004 6000 0000 9012", balance: 1750000, creditLimit: 5000000, usage: 3100000, spark: [18, 21, 19, 23, 22, 27] }
+      { name: "Garanti BBVA", accountNo: "TR09 0006 2000 0000 1234 5678 9012", balance: 4200000, creditLimit: 8500000, usage: 5100000, spark: [32, 35, 34, 39, 44, 42] },
+      { name: "İş Bankası", accountNo: "TR77 0006 4000 0000 5678 9012 3456", balance: 2800000, creditLimit: 6200000, usage: 2400000, spark: [25, 27, 31, 28, 34, 36] },
+      { name: "Akbank", accountNo: "TR71 0004 6000 0000 9012 3456 7890", balance: 1750000, creditLimit: 5000000, usage: 3100000, spark: [18, 21, 19, 23, 22, 27] }
     ],
     pendingCollections: [
       { date: "2026-05-12", customer: "Kuzey Perakende", invoiceNo: "FTR-2401", amount: 980000, due: "2026-05-28", status: "Bekliyor" },

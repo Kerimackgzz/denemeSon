@@ -60,7 +60,7 @@
     Auth.redirectIfAuthed();
     Validation.bind("#loginForm");
     document.querySelector("#loginForm").addEventListener("submit", Auth.handleLogin);
-    lucide.createIcons();
+    window.lucide?.createIcons?.();
   </script>
 </body>
 </html>

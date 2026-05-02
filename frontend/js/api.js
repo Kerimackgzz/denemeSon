@@ -181,8 +181,11 @@ Son 12 aylık nakit girişleri çıkışların üzerinde seyrediyor. Mayıs ayı
             return searchableText.includes(key) || (taxKey.length > 0 && searchableTax.includes(taxKey));
           });
         }
+        rows = rows.map((company) => ({ ...company, status: window.Utils?.contractStatus?.(company) || company.status || "Aktif" }));
         if (params.contractType) rows = rows.filter((company) => company.contractType === params.contractType);
         if (params.status) rows = rows.filter((company) => company.status === params.status);
+        if (params.contractStart) rows = rows.filter((company) => company.contractStart === params.contractStart);
+        if (params.contractEnd) rows = rows.filter((company) => company.contractEnd === params.contractEnd);
         if (params.contractEndFrom) rows = rows.filter((company) => company.contractEnd && company.contractEnd >= params.contractEndFrom);
         if (params.contractEndTo) rows = rows.filter((company) => company.contractEnd && company.contractEnd <= params.contractEndTo);
         return { rows, total: rows.length, page: Number(params.page || 1), pageSize: 10 };
@@ -285,7 +288,35 @@ Son 12 aylık nakit girişleri çıkışların üzerinde seyrediyor. Mayıs ayı
       });
     },
     financialReport(companyId) {
-      return withFallback(`/api/admin/financial-report/${companyId}`, {}, () => window.MockData.financial);
+      return withFallback(`/api/admin/financial-report/${companyId}`, {}, () => {
+        const base = JSON.parse(JSON.stringify(window.MockData.financial));
+        const company = window.MockData.companies.find((item) => item.id === companyId) || window.MockData.companies[0];
+        const referenceRevenue = Number(window.MockData.companies[0]?.actualTurnover || base.summary.revenue || 1);
+        const factor = Number(company.actualTurnover || referenceRevenue) / referenceRevenue;
+        const scale = (value) => Math.round(Number(value || 0) * factor);
+        Object.keys(base.summary).forEach((key) => { base.summary[key] = scale(base.summary[key]); });
+        base.summary.revenue = Number(company.actualTurnover || base.summary.revenue);
+        base.banks = base.banks.map((bank, index) => ({
+          ...bank,
+          balance: scale(bank.balance),
+          creditLimit: scale(bank.creditLimit),
+          usage: scale(bank.usage),
+          accountNo: [
+            "TR09 0006 2000 0000 1234 5678 9012",
+            "TR77 0006 4000 0000 5678 9012 3456",
+            "TR71 0004 6000 0000 9012 3456 7890"
+          ][index] || bank.accountNo
+        }));
+        base.pendingCollections = base.pendingCollections.map((row) => ({ ...row, customer: company.name, amount: scale(row.amount) }));
+        base.paidCollections = base.paidCollections.map((row) => ({ ...row, customer: company.name, amount: scale(row.amount) }));
+        base.maturity = base.maturity.map((row) => ({ ...row, debt: scale(row.debt), receivable: scale(row.receivable) }));
+        base.projects = base.projects.map((row) => ({ ...row, amount: scale(row.amount) }));
+        base.history = `${company.name}, ${company.sector || "faaliyet alanı"} odağında çalışan ve sözleşme dönemi boyunca finansal performansı izlenen bir firmadır.`;
+        base.term = company.contractType === "Rapor" ? "30 gün" : "45 gün";
+        base.paymentTerm = company.contractType === "Sistem" ? "40% peşin, 60% teslim sonrası" : "30% peşin, 70% teslim sonrası";
+        base.tradeLimit = scale(8500000);
+        return base;
+      });
     },
     analyzeFinancial(companyId, payload = {}) {
       return withFallback(`/api/ai/analyze/${companyId}`, {

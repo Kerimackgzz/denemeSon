@@ -118,7 +118,8 @@
     function lines(value) { return Array.isArray(value) ? value.join("\n") : value || ""; }
     function fill(company) {
       const health = Utils.healthScore(company);
-      document.querySelector("#companyHero").innerHTML = `<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div class="flex items-center gap-4"><div class="grid h-16 w-16 place-items-center rounded-xl bg-emerald-50 text-2xl font-black text-primary-dark">${company.name.slice(0, 1)}</div><div><h2 class="text-2xl font-black text-text-dark">${company.name}</h2><p class="text-sm font-bold text-text-secondary">${company.taxNo} · ${company.contractType}</p></div></div><div class="flex flex-wrap gap-2"><span class="badge badge-success">${company.status}</span><span class="health-score ${Utils.healthClass(health)}">Sağlık ${health}/100</span><span class="badge badge-info">Finansal Skor ${company.score}/100</span><span class="badge badge-warning">Bitiş ${Utils.formatDate(company.contractEnd)}</span></div></div>`;
+      const status = Utils.contractStatus(company);
+      document.querySelector("#companyHero").innerHTML = `<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div class="flex items-center gap-4"><div class="grid h-16 w-16 place-items-center rounded-xl bg-emerald-50 text-2xl font-black text-primary-dark">${company.name.slice(0, 1)}</div><div><h2 class="text-2xl font-black text-text-dark">${company.name}</h2><p class="text-sm font-bold text-text-secondary">${company.taxNo} · ${company.contractType}</p></div></div><div class="flex flex-wrap gap-2"><span class="badge ${Utils.contractStatusClass(status)}">${status}</span><span class="health-score ${Utils.healthClass(health)}">Sağlık ${health}/100</span><span class="badge badge-info">Finansal Skor ${company.score}/100</span><span class="badge badge-warning">Bitiş ${Utils.formatDate(company.contractEnd)}</span></div></div>`;
       const form = document.querySelector("#companyForm");
       Object.entries(company).forEach(([key, value]) => {
         if (!form.elements[key]) return;
@@ -140,11 +141,15 @@
       event.preventDefault();
       if (!Validation.validateForm(event.currentTarget)) return;
       const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+      if (!Utils.isContractDateRangeValid(payload.contractStart, payload.contractEnd)) {
+        Toast.show("Sözleşme başlangıcı bitiş tarihinden büyük olamaz.", { type: "error" });
+        return;
+      }
       payload.branches = payload.branches.split("\n").filter(Boolean);
       payload.subsidiaries = payload.subsidiaries.split("\n").filter(Boolean);
       await Api.updateCompany(companyId, payload);
       Toast.show("Firma bilgileri kaydedildi.", { type: "success" });
-      fill({ ...payload, id: companyId, status: "Aktif", score: 82 });
+      fill({ ...payload, id: companyId, status: Utils.contractStatus(payload), score: 82 });
     });
     document.querySelector("#addBranch").addEventListener("click", () => { const el = document.querySelector("[name='branches']"); el.value += `${el.value ? "\n" : ""}Yeni şube`; });
     document.querySelector("#addSubsidiary").addEventListener("click", () => { const el = document.querySelector("[name='subsidiaries']"); el.value += `${el.value ? "\n" : ""}Yeni alt firma`; });

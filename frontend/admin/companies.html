@@ -61,14 +61,14 @@
           <form id="filterForm" class="grid gap-3 lg:grid-cols-[1fr_180px_150px_170px_170px]">
             <div data-field><label class="field-label" for="search">Arama</label><input class="input" id="search" name="search" placeholder="Şirket adı, vergi no, sözleşme türü"></div>
             <div data-field><label class="field-label" for="contractType">Sözleşme türü</label><select class="select" id="contractType" name="contractType"><option value="">Tümü</option><option>Rapor</option><option>Analiz</option><option>Sistem</option><option>Diğer</option></select></div>
-            <div data-field><label class="field-label" for="status">Durum</label><select class="select" id="status" name="status"><option value="">Tümü</option><option>Aktif</option><option>Pasif</option></select></div>
-            <div data-field><label class="field-label" for="contractEndFrom">Bitiş başlangıç</label><input class="input" id="contractEndFrom" name="contractEndFrom" type="date"></div>
-            <div data-field><label class="field-label" for="contractEndTo">Bitiş bitiş</label><input class="input" id="contractEndTo" name="contractEndTo" type="date"></div>
+            <div data-field><label class="field-label" for="status">Durum</label><select class="select" id="status" name="status"><option value="">Tümü</option><option>Aktif</option><option>Pasif</option><option>Süresi Doldu</option></select></div>
+            <div data-field><label class="field-label" for="contractStart">Sözleşme başlangıcı</label><input class="input" id="contractStart" name="contractStart" type="date"></div>
+            <div data-field><label class="field-label" for="contractEnd">Sözleşme bitişi</label><input class="input" id="contractEnd" name="contractEnd" type="date"></div>
           </form>
         </section>
 
         <section class="surface mt-5">
-          <div class="table-wrap" id="tableWrap"></div>
+          <div class="table-wrap" id="tableWrap" data-export-skip="true"></div>
           <div class="flex items-center justify-between px-5 py-4 text-sm font-bold text-text-secondary">
             <span id="paginationInfo">0 kayıt</span>
             <div class="flex flex-wrap gap-2" id="paginationControls"></div>
@@ -95,7 +95,7 @@
         <div data-field><label class="field-label">Şirket adı</label><input class="input" name="name" data-validate="required"></div>
         <div data-field><label class="field-label">Vergi No</label><input class="input" name="taxNo" maxlength="10" data-validate="required|taxNo"></div>
         <div data-field><label class="field-label">Sözleşme türü</label><select class="select" name="contractType"><option>Rapor</option><option>Analiz</option><option>Sistem</option><option>Diğer</option></select></div>
-        <div data-field><label class="field-label">Sözleşme başlangıç</label><input class="input" name="contractStart" type="date" data-validate="required"></div>
+        <div data-field><label class="field-label">Sözleşme başlangıcı</label><input class="input" name="contractStart" type="date" data-validate="required"></div>
         <div data-field><label class="field-label">Sözleşme bitiş</label><input class="input" name="contractEnd" type="date" data-validate="required"></div>
         <div data-field><label class="field-label">Yıllık ciro</label><input class="input" name="actualTurnover" type="number" data-validate="required"></div>
         <div data-field><label class="field-label">Yetkili</label><input class="input" name="contactName" data-validate="required"></div>
@@ -125,9 +125,13 @@
     }
     function renderPagination(totalPages) {
       const controls = document.querySelector("#paginationControls");
+      if (!currentRows.length) {
+        controls.innerHTML = "";
+        return;
+      }
       totalPages = Math.max(totalPages, 1);
       controls.innerHTML = `
-        <button class="btn btn-secondary" type="button" ${currentPage === 1 ? "disabled" : ""} data-page="${currentPage - 1}">�nceki</button>
+        <button class="btn btn-secondary" type="button" ${currentPage === 1 ? "disabled" : ""} data-page="${currentPage - 1}">Önceki</button>
         ${Array.from({ length: totalPages }, (_, index) => `<button class="btn ${index + 1 === currentPage ? "btn-primary" : "btn-secondary"}" type="button" data-page="${index + 1}">${index + 1}</button>`).join("")}
         <button class="btn btn-secondary" type="button" ${currentPage === totalPages ? "disabled" : ""} data-page="${currentPage + 1}">Sonraki</button>`;
       controls.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => {
@@ -149,15 +153,19 @@
 
     function render(rows) {
       const wrap = document.querySelector("#tableWrap");
+      wrap.parentElement.querySelectorAll(".export-table-toolbar").forEach((toolbar) => toolbar.remove());
+      const hasFilters = Object.values(Object.fromEntries(new FormData(document.querySelector("#filterForm")).entries())).some((value) => String(value || "").trim());
       const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE) || 1;
       if (currentPage > totalPages) currentPage = totalPages;
       const paginatedRows = rows.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
       document.querySelector("#paginationInfo").textContent = `${rows.length} kayıt içinden ${paginatedRows.length} kayıt gösteriliyor`;
       renderPagination(totalPages);
       if (!rows.length) {
-        wrap.innerHTML = `<div class="empty-state"><div class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-primary-dark"><i data-lucide="building-2" class="h-8 w-8"></i></div><h3>Henüz firma eklenmemiş</h3><p>Portföyünüzü yönetmek için ilk firmayı ekleyin.</p><button class="btn btn-primary" onclick="document.querySelector('#companyModal').classList.add('is-open')">Firma ekle</button></div>`;
+        wrap.innerHTML = hasFilters
+          ? `<div class="empty-state"><div class="grid h-16 w-16 place-items-center rounded-full bg-amber-50 text-amber-700"><i data-lucide="search-x" class="h-8 w-8"></i></div><h3>Firma bulunamadı</h3><p>Girdiğiniz arama veya tarih bilgileriyle eşleşen firma yok.</p></div>`
+          : `<div class="empty-state"><div class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-primary-dark"><i data-lucide="building-2" class="h-8 w-8"></i></div><h3>Henüz firma eklenmemiş</h3><p>Portföyünüzü yönetmek için ilk firmayı ekleyin.</p><button class="btn btn-primary" onclick="document.querySelector('#companyModal').classList.add('is-open')">Firma ekle</button></div>`;
       } else {
-        wrap.innerHTML = `<table class="data-table"><thead><tr><th>Şirket adı</th><th>Vergi No</th><th>Sözleşme Türü</th><th>Bitiş</th><th>Yıllık Ciro</th><th>Finansal Sağlık</th><th>Durum</th><th>Aksiyon</th></tr></thead><tbody>${paginatedRows.map((c) => { const score = Utils.healthScore(c); return `<tr><td class="font-black text-text-dark">${c.name}</td><td>${c.taxNo}</td><td><span class="badge ${badgeFor(c.contractType)}">${c.contractType}</span></td><td>${Utils.formatDate(c.contractEnd)}</td><td>${Utils.formatCurrency(c.actualTurnover)}</td><td><span class="health-score ${Utils.healthClass(score)}">${score}/100</span></td><td><span class="badge badge-success">${c.status || "Aktif"}</span></td><td><div class="flex gap-2"><a class="btn btn-secondary icon-btn" title="Görüntüle" href="company-detail.html?id=${c.id}"><i data-lucide="eye"></i></a><button class="btn btn-secondary icon-btn" title="Düzenle" data-edit="${c.id}"><i data-lucide="pencil"></i></button><button class="btn btn-danger icon-btn" title="Sil" data-delete="${c.id}"><i data-lucide="trash-2"></i></button></div></td></tr>`; }).join("")}</tbody></table>`;
+        wrap.innerHTML = `<table class="data-table" data-export-skip="true"><thead><tr><th>Şirket adı</th><th>Vergi No</th><th>Sözleşme Türü</th><th>Başlangıç</th><th>Bitiş</th><th>Yıllık Ciro</th><th>Finansal Sağlık</th><th>Durum</th><th>Aksiyon</th></tr></thead><tbody>${paginatedRows.map((c) => { const score = Utils.healthScore(c); const status = Utils.contractStatus(c); return `<tr><td class="font-black text-text-dark">${c.name}</td><td>${c.taxNo}</td><td><span class="badge ${badgeFor(c.contractType)}">${c.contractType}</span></td><td>${Utils.formatDate(c.contractStart)}</td><td>${Utils.formatDate(c.contractEnd)}</td><td>${Utils.formatCurrency(c.actualTurnover)}</td><td><span class="health-score ${Utils.healthClass(score)}">${score}/100</span></td><td><span class="badge ${Utils.contractStatusClass(status)}">${status}</span></td><td><div class="flex gap-2"><a class="btn btn-secondary icon-btn" title="Görüntüle" href="company-detail.html?id=${c.id}"><i data-lucide="eye"></i></a><button class="btn btn-secondary icon-btn" title="Düzenle" data-edit="${c.id}"><i data-lucide="pencil"></i></button><button class="btn btn-danger icon-btn" title="Sil" data-delete="${c.id}"><i data-lucide="trash-2"></i></button></div></td></tr>`; }).join("")}</tbody></table>`;
       }
       lucide.createIcons();
       document.querySelectorAll("[data-edit]").forEach((btn) => btn.addEventListener("click", () => editCompany(btn.dataset.edit)));
@@ -198,7 +206,12 @@
     document.querySelector("#newCompanyForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!Validation.validateForm(event.currentTarget)) return;
-      await Api.createCompany(Object.fromEntries(new FormData(event.currentTarget).entries()));
+      const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+      if (!Utils.isContractDateRangeValid(payload.contractStart, payload.contractEnd)) {
+        Toast.show("Sözleşme başlangıcı bitiş tarihinden büyük olamaz.", { type: "error" });
+        return;
+      }
+      await Api.createCompany(payload);
       Toast.show("Yeni firma eklendi.", { type: "success" });
       document.querySelector("#companyModal").classList.remove("is-open");
       event.currentTarget.reset();

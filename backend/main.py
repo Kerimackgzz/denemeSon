@@ -273,12 +273,16 @@ def dashboard(db: Session = Depends(get_db), _=Depends(require_role("admin"))):
 # ===== COMPANIES =====
 
 def _company_to_dict(c: Company) -> dict:
+    status = c.status
+    today = datetime.now(timezone.utc).date().isoformat()
+    if c.contract_end and c.contract_end < today:
+        status = "Süresi Doldu"
     return {
         "id": c.id, "name": c.name, "taxNo": c.tax_no, "tradeRegistryNo": c.trade_registry_no,
         "sector": c.sector, "contactName": c.contact_name, "phone": c.phone, "email": c.email,
         "address": c.address, "group": c.group, "contractType": c.contract_type,
         "contractValue": c.contract_value, "contractStart": c.contract_start,
-        "contractEnd": c.contract_end, "status": c.status, "score": c.score,
+        "contractEnd": c.contract_end, "status": status, "score": c.score,
         "estimatedTurnover": c.estimated_turnover, "actualTurnover": c.actual_turnover,
         "foundedAt": c.founded_at, "createdAt": c.created_at,
     }
@@ -289,6 +293,8 @@ def list_companies(
     search: Optional[str] = None,
     contractType: Optional[str] = None,
     status: Optional[str] = None,
+    contractStart: Optional[str] = None,
+    contractEnd: Optional[str] = None,
     contractEndFrom: Optional[str] = None,
     contractEndTo: Optional[str] = None,
     page: int = 1,
@@ -305,8 +311,17 @@ def list_companies(
         )
     if contractType:
         q = q.filter(Company.contract_type == contractType)
-    if status:
+    today = datetime.now(timezone.utc).date().isoformat()
+    if status == "Aktif":
+        q = q.filter(Company.status == "Aktif", Company.contract_end >= today)
+    elif status == "Süresi Doldu":
+        q = q.filter(Company.contract_end < today)
+    elif status:
         q = q.filter(Company.status == status)
+    if contractStart:
+        q = q.filter(Company.contract_start == contractStart)
+    if contractEnd:
+        q = q.filter(Company.contract_end == contractEnd)
     if contractEndFrom:
         q = q.filter(Company.contract_end >= contractEndFrom)
     if contractEndTo:
@@ -329,6 +344,8 @@ def get_company(company_id: str, db: Session = Depends(get_db), _=Depends(requir
 
 @app.post("/api/admin/companies")
 def create_company(payload: dict, db: Session = Depends(get_db), current=Depends(require_role("admin"))):
+    if payload.get("contractStart") and payload.get("contractEnd") and payload["contractStart"] > payload["contractEnd"]:
+        raise HTTPException(status_code=400, detail="Sözleşme başlangıcı bitiş tarihinden büyük olamaz")
     company = Company(
         id=f"cmp-{uuid.uuid4().hex[:8]}",
         name=payload.get("name", ""),
@@ -362,6 +379,10 @@ def update_company(company_id: str, payload: dict, db: Session = Depends(get_db)
     c = db.query(Company).filter(Company.id == company_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Şirket bulunamadı")
+    next_start = payload.get("contractStart", c.contract_start)
+    next_end = payload.get("contractEnd", c.contract_end)
+    if next_start and next_end and next_start > next_end:
+        raise HTTPException(status_code=400, detail="Sözleşme başlangıcı bitiş tarihinden büyük olamaz")
 
     field_map = {
         "name": "name", "taxNo": "tax_no", "tradeRegistryNo": "trade_registry_no",
@@ -506,9 +527,9 @@ def _financial_payload(company: Company) -> dict:
     debt = base["summary"]["debt"]
     receivable = rev * 0.18
     banks = [
-        {"name": "Garanti BBVA", "accountNo": "TR12 0006 2000", "balance": rev * 0.018, "creditLimit": debt * 0.42, "usage": debt * 0.28, "spark": [32, 35, 34, 39, 44, 42]},
-        {"name": "Is Bankasi", "accountNo": "TR44 0006 4000", "balance": rev * 0.012, "creditLimit": debt * 0.35, "usage": debt * 0.20, "spark": [25, 27, 31, 28, 34, 36]},
-        {"name": "Akbank", "accountNo": "TR98 0004 6000", "balance": rev * 0.009, "creditLimit": debt * 0.30, "usage": debt * 0.18, "spark": [18, 21, 19, 23, 22, 27]},
+        {"name": "Garanti BBVA", "accountNo": "TR09 0006 2000 0000 1234 5678 9012", "balance": rev * 0.018, "creditLimit": debt * 0.42, "usage": debt * 0.28, "spark": [32, 35, 34, 39, 44, 42]},
+        {"name": "Is Bankasi", "accountNo": "TR77 0006 4000 0000 5678 9012 3456", "balance": rev * 0.012, "creditLimit": debt * 0.35, "usage": debt * 0.20, "spark": [25, 27, 31, 28, 34, 36]},
+        {"name": "Akbank", "accountNo": "TR71 0004 6000 0000 9012 3456 7890", "balance": rev * 0.009, "creditLimit": debt * 0.30, "usage": debt * 0.18, "spark": [18, 21, 19, 23, 22, 27]},
     ]
     base["summary"].update({
         "assets": rev * 0.82,
