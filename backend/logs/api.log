@@ -1,0 +1,17 @@
+2026-05-02 20:00:57,490 INFO Login: admin@prosicht.com
+2026-05-02 20:01:16,796 INFO Login: admin@prosicht.com
+2026-05-02 20:19:21,456 INFO Login: admin@prosicht.com
+2026-05-02 20:20:25,723 INFO Login: admin@prosicht.com
+2026-05-02 20:24:58,340 INFO Login: admin@prosicht.com
+2026-05-02 22:22:19,852 INFO Login: admin@prosicht.com
+2026-05-02 22:22:19,865 INFO Login: user@firma.com
+2026-05-02 22:22:28,423 INFO Login: admin@prosicht.com
+2026-05-02 22:22:28,434 INFO Login: user@firma.com
+2026-05-02 22:22:39,694 INFO Login: admin@prosicht.com
+2026-05-02 22:22:39,711 INFO Login: admin@prosicht.com
+2026-05-02 22:22:41,731 ERROR Ollama hatasý (qwen3.6:35b-a3b): Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download
+2026-05-02 22:22:41,761 ERROR Ollama hatasý (qwen3.6:35b-a3b): Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download
+2026-05-02 22:24:10,056 INFO Login: admin@prosicht.com
+2026-05-02 22:24:10,067 INFO Login: user@firma.com
+2026-05-02 22:26:50,815 INFO Login: admin@prosicht.com
+2026-05-02 22:29:16,443 INFO Login: admin@prosicht.com
