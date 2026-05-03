@@ -1,0 +1,593 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Loglar</title>
+  <link rel="icon" href="../assets/favicon.ico">
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body data-requires-role="admin">
+  <div id="adminPage"></div>
+
+  <template id="pageTemplate">
+    <section class="surface p-4">
+      <form id="logFilters" class="grid gap-3 md:grid-cols-5">
+        <div>
+          <label class="field-label" data-i18n="logs.logType">Log türü</label>
+
+          <select class="select" name="type">
+            <option value="" data-i18n="logs.all">Tümü</option>
+            <option value="Auth">Auth</option>
+            <option value="CRUD">CRUD</option>
+            <option value="AI">AI</option>
+            <option value="OCR">OCR</option>
+            <option value="Premium">Premium</option>
+            <option value="Hata" data-i18n="logs.error">Hata</option>
+            <option value="PAGE_ACCESS">PAGE_ACCESS</option>
+            <option value="JS_ERROR">JS_ERROR</option>
+            <option value="PROMISE_ERROR">PROMISE_ERROR</option>
+            <option value="OCR_PARSE">OCR_PARSE</option>
+            <option value="AI_CALL">AI_CALL</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="logs.startDate">Başlangıç</label>
+          <input
+            class="input"
+            type="text"
+            name="dateFrom"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="gg.aa.yyyy"
+            data-i18n-placeholder="logs.datePlaceholder"
+          >
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="logs.endDate">Bitiş</label>
+          <input
+            class="input"
+            type="text"
+            name="dateTo"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="gg.aa.yyyy"
+            data-i18n-placeholder="logs.datePlaceholder"
+          >
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="common.user">Kullanıcı</label>
+          <input class="input" name="user" placeholder="admin@">
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="common.search">Arama</label>
+          <input
+            class="input"
+            name="search"
+            placeholder="prompt, firma, işlem"
+            data-i18n-placeholder="logs.searchPlaceholder"
+          >
+        </div>
+      </form>
+
+      <button class="btn btn-secondary mt-4" id="exportLogs" type="button">
+        <i data-lucide="download" class="h-5 w-5"></i>
+        <span data-i18n="logs.exportLogs">Logları Dışa Aktar</span>
+      </button>
+    </section>
+
+    <section class="surface mt-5">
+      <div class="table-wrap">
+        <table class="data-table" id="logsTable"></table>
+      </div>
+    </section>
+
+    <div class="modal-backdrop" id="logModal">
+      <section class="modal-panel">
+        <div class="flex items-center justify-between border-b border-slate-100 p-5">
+          <h2 class="text-xl font-black text-text-dark" data-i18n="logs.detail">Log Detayı</h2>
+
+          <button class="btn btn-secondary icon-btn" id="closeLog" type="button">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <pre id="logJson" class="m-5 overflow-auto rounded-xl bg-slate-950 p-4 text-sm text-emerald-100"></pre>
+      </section>
+    </div>
+  </template>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
+  <script>
+    let currentLogs = [];
+
+    function t(key, fallback = "") {
+      if (!window.I18n) return fallback || key;
+
+      const value = I18n.t(key);
+
+      if (!value || value === key) {
+        return fallback || key;
+      }
+
+      return value;
+    }
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function pageTitle() {
+      return t("logs.title", "Loglar");
+    }
+
+    function pageSubtitle() {
+      return t("logs.subtitle", "Auth, CRUD, AI, OCR, Premium ve hata kayıtları");
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "logs.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function applyPageI18n() {
+      if (window.I18n) {
+        I18n.apply();
+      }
+
+      document.title = `Admin | ${pageTitle()}`;
+
+      patchLogDatePlaceholders();
+      patchLooseExportButtons();
+
+      lucide.createIcons();
+    }
+
+    function patchLogDatePlaceholders() {
+      const locale = currentLocale();
+      const placeholder = locale === "en" ? "mm/dd/yyyy" : "gg.aa.yyyy";
+
+      document.querySelectorAll("input[name='dateFrom'], input[name='dateTo']").forEach((input) => {
+        input.placeholder = placeholder;
+        input.title = placeholder;
+      });
+    }
+
+    function patchLooseExportButtons() {
+      const locale = currentLocale();
+      const exportText = locale === "en" ? "Export" : "Dışa Aktar";
+
+      document.querySelectorAll("button, a").forEach((button) => {
+        const cleanText = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (
+          cleanText === "Dışa Aktar" ||
+          cleanText === "Export" ||
+          cleanText === "logs.export"
+        ) {
+          const dataI18nSpan = button.querySelector("[data-i18n]");
+
+          if (dataI18nSpan) {
+            dataI18nSpan.textContent = exportText;
+            return;
+          }
+
+          const textNodes = Array.from(button.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE);
+
+          textNodes.forEach((node) => {
+            node.textContent = "";
+          });
+
+          button.append(" " + exportText);
+        }
+      });
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeLogDate(value) {
+      if (!value) return "";
+
+      const locale = currentLocale();
+      const clean = String(value).trim();
+
+      if (!clean) return "";
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+        return clean;
+      }
+
+      if (locale === "en") {
+        const parts = clean.split("/");
+
+        if (parts.length !== 3) return clean;
+
+        const month = parts[0].padStart(2, "0");
+        const day = parts[1].padStart(2, "0");
+        const year = parts[2];
+
+        return `${year}-${month}-${day}`;
+      }
+
+      const parts = clean.split(".");
+
+      if (parts.length !== 3) return clean;
+
+      const day = parts[0].padStart(2, "0");
+      const month = parts[1].padStart(2, "0");
+      const year = parts[2];
+
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatLogDateForDisplay(value) {
+      if (!value) return "-";
+
+      try {
+        const locale = currentLocale();
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch (error) {
+        try {
+          return Utils.formatDate(value);
+        } catch {
+          return value;
+        }
+      }
+    }
+
+    function translateStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "success" || raw === "başarılı" || raw === "basarili") {
+        return t("common.success", currentLocale() === "en" ? "Success" : "Başarılı");
+      }
+
+      if (raw === "error" || raw === "hata" || raw === "failed" || raw === "fail") {
+        return t("common.error", currentLocale() === "en" ? "Error" : "Hata");
+      }
+
+      if (raw === "warning" || raw === "uyarı" || raw === "uyari") {
+        return t("common.warning", currentLocale() === "en" ? "Warning" : "Uyarı");
+      }
+
+      if (raw === "info" || raw === "bilgi") {
+        return t("common.info", currentLocale() === "en" ? "Info" : "Bilgi");
+      }
+
+      return status || "-";
+    }
+
+    function translateLogType(type) {
+      const raw = String(type || "").trim();
+
+      if (raw.toLowerCase() === "hata") {
+        return t("logs.error", currentLocale() === "en" ? "Error" : "Hata");
+      }
+
+      return raw || "LOG";
+    }
+
+    function getLogType(log) {
+      return String(log.type || log.category || "LOG");
+    }
+
+    function getLogStatus(log) {
+      return String(log.status || "success");
+    }
+
+    function getLogUser(log) {
+      return log.user || log.email || log.userEmail || t("logs.system", currentLocale() === "en" ? "System" : "Sistem");
+    }
+
+    function getLogAction(log) {
+      return log.action || log.message || log.description || t("logs.noAction", currentLocale() === "en" ? "No action information" : "İşlem bilgisi yok");
+    }
+
+    function getLogDate(log) {
+      const dateValue = log.createdAt || log.date || log.timestamp;
+
+      if (!dateValue) return "-";
+
+      return formatLogDateForDisplay(dateValue);
+    }
+
+    function getBadgeClass(log) {
+      const type = getLogType(log).toUpperCase();
+      const status = getLogStatus(log).toLowerCase();
+
+      if (
+        status === "error" ||
+        status === "failed" ||
+        status === "fail" ||
+        type === "HATA" ||
+        type.includes("ERROR")
+      ) {
+        return "badge-danger";
+      }
+
+      if (type.includes("AI")) return "badge-info";
+      if (type.includes("OCR")) return "badge-warning";
+      if (type.includes("PREMIUM")) return "badge-info";
+      if (type.includes("AUTH")) return "badge-success";
+      if (type.includes("CRUD")) return "badge-success";
+      if (type.includes("PAGE_ACCESS")) return "badge-success";
+
+      return "badge-success";
+    }
+
+    function rowClass(log) {
+      const type = getLogType(log).toUpperCase();
+      const status = getLogStatus(log).toLowerCase();
+
+      if (
+        status === "error" ||
+        status === "failed" ||
+        status === "fail" ||
+        type === "HATA" ||
+        type.includes("ERROR")
+      ) {
+        return "log-row-error";
+      }
+
+      if (type.includes("AI")) return "log-row-ai";
+
+      return "";
+    }
+
+    function renderEmptyTable() {
+      const table = document.querySelector("#logsTable");
+
+      table.innerHTML = `
+        <tbody>
+          <tr>
+            <td colspan="5">
+              <div class="empty-state">
+                <div class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-primary-dark">
+                  <i data-lucide="scroll-text" class="h-8 w-8"></i>
+                </div>
+                <h3 data-i18n="logs.noLogTitle">Log kaydı bulunamadı</h3>
+                <p data-i18n="logs.noLogText">Filtreleri değiştirerek tekrar deneyebilirsin.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderErrorTable() {
+      const table = document.querySelector("#logsTable");
+
+      table.innerHTML = `
+        <tbody>
+          <tr>
+            <td colspan="5">
+              <div class="empty-state">
+                <div class="grid h-16 w-16 place-items-center rounded-full bg-red-50 text-red-600">
+                  <i data-lucide="triangle-alert" class="h-8 w-8"></i>
+                </div>
+                <h3 data-i18n="logs.loadErrorTitle">Loglar yüklenemedi</h3>
+                <p data-i18n="logs.loadErrorText">Api.logs fonksiyonunu veya mock-data içindeki log verilerini kontrol et.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderLogsTable() {
+      const table = document.querySelector("#logsTable");
+
+      if (!Array.isArray(currentLogs) || currentLogs.length === 0) {
+        renderEmptyTable();
+        return;
+      }
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th data-i18n="common.date">Tarih</th>
+            <th data-i18n="common.user">Kullanıcı</th>
+            <th data-i18n="common.type">Tür</th>
+            <th data-i18n="common.action">İşlem</th>
+            <th data-i18n="common.status">Durum</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${currentLogs.map((log, index) => `
+            <tr class="${rowClass(log)} cursor-pointer" data-log="${index}">
+              <td>${safeText(getLogDate(log))}</td>
+              <td>${safeText(getLogUser(log))}</td>
+              <td>
+                <span class="badge ${getBadgeClass(log)}">
+                  ${safeText(translateLogType(getLogType(log)))}
+                </span>
+              </td>
+              <td class="font-black">${safeText(getLogAction(log))}</td>
+              <td>${safeText(translateStatus(getLogStatus(log)))}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      document.querySelectorAll("[data-log]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const selectedIndex = Number(row.dataset.log);
+          const selectedLog = currentLogs[selectedIndex];
+
+          document.querySelector("#logJson").textContent = JSON.stringify(selectedLog, null, 2);
+          document.querySelector("#logModal").classList.add("is-open");
+        });
+      });
+
+      applyPageI18n();
+    }
+
+    async function load() {
+      const form = document.querySelector("#logFilters");
+
+      if (!form) return;
+
+      try {
+        const filters = Object.fromEntries(new FormData(form).entries());
+
+        filters.dateFrom = normalizeLogDate(filters.dateFrom);
+        filters.dateTo = normalizeLogDate(filters.dateTo);
+
+        const response = await Api.logs(filters);
+
+        currentLogs = Array.isArray(response) ? response : [];
+
+        renderLogsTable();
+      } catch (error) {
+        console.error("Loglar yüklenirken hata oluştu:", error);
+
+        currentLogs = [];
+        renderErrorTable();
+
+        if (window.Toast) {
+          Toast.show(t("logs.loadErrorToast", currentLocale() === "en" ? "An error occurred while loading logs." : "Loglar yüklenirken hata oluştu."), {
+            type: "danger",
+            title: t("common.error", currentLocale() === "en" ? "Error" : "Hata")
+          });
+        }
+      }
+    }
+
+    function bindEvents() {
+      const logFilters = document.querySelector("#logFilters");
+      const closeLog = document.querySelector("#closeLog");
+      const logModal = document.querySelector("#logModal");
+      const exportLogs = document.querySelector("#exportLogs");
+
+      if (logFilters) {
+        logFilters.addEventListener("input", Utils.debounce(load, 150));
+        logFilters.addEventListener("change", load);
+      }
+
+      if (closeLog) {
+        closeLog.addEventListener("click", () => {
+          logModal.classList.remove("is-open");
+        });
+      }
+
+      if (logModal) {
+        logModal.addEventListener("click", (event) => {
+          if (event.target === logModal) {
+            logModal.classList.remove("is-open");
+          }
+        });
+      }
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && logModal) {
+          logModal.classList.remove("is-open");
+        }
+      });
+
+      if (exportLogs) {
+        exportLogs.addEventListener("click", () => {
+          if (!Array.isArray(currentLogs) || currentLogs.length === 0) {
+            if (window.Toast) {
+              Toast.show(t("logs.emptyExportToast", currentLocale() === "en" ? "No logs available to export." : "Dışa aktarılacak log bulunamadı."), {
+                type: "warning",
+                title: t("logs.emptyExportTitle", currentLocale() === "en" ? "Empty record" : "Boş kayıt")
+              });
+            }
+
+            return;
+          }
+
+          Export.csv("pro-sicht-loglar.csv", currentLogs);
+        });
+      }
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        bindEvents();
+        renderLogsTable();
+        applyPageI18n();
+      };
+    }
+
+    bindEvents();
+    applyPageI18n();
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Gruplar</title>
+  <link rel="icon" href="../assets/favicon.ico">
+  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="../css/components.css"><link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-requires-role="admin">
+  <div id="adminPage"></div>
+  <template id="pageTemplate">
+    <section class="grid gap-5 xl:grid-cols-[360px_1fr]">
+      <aside class="surface p-5">
+        <h2 class="admin-section-title">Yeni Grup Oluştur</h2>
+        <form id="groupForm" class="mt-4 grid gap-4">
+          <div><label class="field-label">Grup adı</label><input class="input" name="name" required></div>
+          <div><label class="field-label">Açıklama</label><textarea class="textarea" name="description"></textarea></div>
+          <div><label class="field-label">Alt firmalar</label><select class="select" name="companies" id="groupCompanies" multiple size="4"></select></div>
+          <button class="btn btn-primary" type="submit">Grup Oluştur</button>
+        </form>
+      </aside>
+      <main class="grid gap-5">
+        <section id="groupCards" class="grid gap-4 md:grid-cols-2"></section>
+        <section class="surface p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="admin-section-title">Grup Rapor Görünümü</h2>
+            <div class="flex gap-2">
+              <button class="btn btn-primary" id="individualBtn" type="button">Tekil Görünüm</button>
+              <button class="btn btn-secondary" id="consolidatedBtn" type="button">Konsolide Görünüm</button>
+            </div>
+          </div>
+          <div id="individualView" class="mt-4 grid gap-4 md:grid-cols-2"></div>
+          <div id="consolidatedView" class="mt-4 hidden">
+            <div id="consolidatedGrid" class="grid gap-4 md:grid-cols-4"></div>
+            <div class="table-wrap mt-4"><table class="data-table" id="consolidatedTable"></table></div>
+          </div>
+        </section>
+      </main>
+    </section>
+  </template>
+  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/admin-layout.js"></script>
+  <script>
+    let currentGroups = [];
+    let currentMode = "individual";
+    AdminLayout.render({active:"groups.html",title:"Gruplar / Holding",subtitle:"Alt firmalar ve konsolide raporlama",content:document.querySelector("#pageTemplate").innerHTML});
+    document.querySelector("#groupCompanies").innerHTML = MockData.companies.map(c=>`<option>${c.name}</option>`).join("");
+    function groupCompanies(group) { return MockData.companies.filter((company) => group.companies.includes(company.name)); }
+    function setView(mode) {
+      currentMode = mode;
+      document.querySelector("#individualView").classList.toggle("hidden", mode !== "individual");
+      document.querySelector("#consolidatedView").classList.toggle("hidden", mode !== "consolidated");
+      document.querySelector("#individualBtn").className = `btn ${mode === "individual" ? "btn-primary" : "btn-secondary"}`;
+      document.querySelector("#consolidatedBtn").className = `btn ${mode === "consolidated" ? "btn-primary" : "btn-secondary"}`;
+      renderReport();
+    }
+    function renderReport() {
+      const companies = currentGroups.flatMap(groupCompanies);
+      document.querySelector("#individualView").innerHTML = companies.map((company) => `<article class="rounded-xl bg-bg-main p-4"><p class="font-black text-text-dark">${company.name}</p><p class="mt-2 text-sm font-semibold text-text-secondary">Ciro: ${Utils.formatCurrency(company.actualTurnover)} · Borç: ${Utils.formatCurrency(company.contractValue)}</p><span class="health-score ${Utils.healthClass(Utils.healthScore(company))} mt-3">Risk ${100 - Utils.healthScore(company)}/100</span></article>`).join("") || "<p class='text-sm font-bold text-text-secondary'>Grup firması seçilmedi.</p>";
+      const totals = companies.reduce((acc, company) => ({ revenue: acc.revenue + Number(company.actualTurnover || 0), debt: acc.debt + Number(company.contractValue || 0), equity: acc.equity + Number(company.estimatedTurnover || 0), risk: acc.risk + (100 - Utils.healthScore(company)) }), { revenue: 0, debt: 0, equity: 0, risk: 0 });
+      const avgRisk = companies.length ? totals.risk / companies.length : 0;
+      document.querySelector("#consolidatedGrid").innerHTML = [["Toplam Ciro", Utils.formatCurrency(totals.revenue)], ["Toplam Borç", Utils.formatCurrency(totals.debt)], ["Toplam Özkaynak", Utils.formatCurrency(totals.equity)], ["Ortalama Risk", `${avgRisk.toFixed(1)}/100`]].map(([k,v])=>`<div class="rounded-xl bg-bg-main p-4"><p class="text-sm font-black text-text-secondary">${k}</p><p class="mt-2 text-2xl font-black text-text-dark">${v}</p></div>`).join("");
+      document.querySelector("#consolidatedTable").innerHTML = `<thead><tr><th>Firma</th><th>Ciro</th><th>Borç</th><th>Risk</th></tr></thead><tbody>${companies.map(c=>`<tr><td class="font-black">${c.name}</td><td>${Utils.formatCurrency(c.actualTurnover)}</td><td>${Utils.formatCurrency(c.contractValue)}</td><td>${100 - Utils.healthScore(c)}/100</td></tr>`).join("")}</tbody>`;
+    }
+    async function load(){
+      currentGroups = await Api.groups();
+      document.querySelector("#groupCards").innerHTML = currentGroups.map(g=>`<article class="surface p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-xl font-black text-text-dark">${g.name}</h2><p class="mt-1 text-sm text-text-secondary">${g.description}</p></div><span class="badge badge-info">${g.companies.length} firma</span></div><div class="mt-4 grid gap-2">${g.companies.map(c=>`<span class="rounded-xl bg-bg-main p-3 font-bold">${c}</span>`).join("")}</div></article>`).join("");
+      renderReport();
+      lucide.createIcons();
+    }
+    document.querySelector("#individualBtn").onclick = () => setView("individual");
+    document.querySelector("#consolidatedBtn").onclick = () => setView("consolidated");
+    document.querySelector("#groupForm").onsubmit = async(e)=>{e.preventDefault();const form=e.currentTarget;await Api.createGroup({name:form.name.value,description:form.description.value,companies:Array.from(form.companies.selectedOptions).map(o=>o.value)});Toast.show("Yeni grup oluşturuldu.",{type:"success"});form.reset();load()};
+    load();
+  </script>
+</body>
+</html>

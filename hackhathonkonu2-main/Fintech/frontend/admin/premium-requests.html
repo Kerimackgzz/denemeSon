@@ -1,0 +1,674 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Premium Talepler</title>
+  <link rel="icon" href="../assets/favicon.ico">
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body data-requires-role="admin">
+  <div id="adminPage"></div>
+
+  <template id="pageTemplate">
+    <section class="surface p-5">
+      <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 class="admin-section-title" data-i18n="premiumRequests.sectionTitle">
+            Premium Paket Talepleri
+          </h2>
+
+          <p class="mt-1 text-sm font-medium text-text-secondary" data-i18n="premiumRequests.sectionText">
+            Kullanıcıların AI Analiz, Uzman Görüşü ve Premium Bundle taleplerini buradan onaylayabilir veya reddedebilirsin.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="badge badge-warning" id="pendingCount">0 Bekleyen</span>
+          <span class="badge badge-success" id="approvedCount">0 Onaylandı</span>
+          <span class="badge badge-danger" id="rejectedCount">0 Reddedildi</span>
+        </div>
+      </div>
+
+      <div class="mb-4 flex justify-end">
+        <button class="btn btn-secondary" id="exportPremiumRequests" type="button">
+          <i data-lucide="download" class="h-5 w-5"></i>
+          <span id="exportPremiumText">Dışa Aktar</span>
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="premiumTable"></table>
+      </div>
+    </section>
+
+    <div class="modal-backdrop" id="rejectModal">
+      <section class="modal-panel max-w-lg">
+        <div class="border-b border-slate-100 p-5">
+          <h2 class="text-xl font-black text-text-dark" data-i18n="premiumRequests.rejectReason">
+            Red sebebi
+          </h2>
+
+          <p class="mt-1 text-sm font-medium text-text-secondary" data-i18n="premiumRequests.rejectReasonText">
+            Bu sebep kullanıcıya bildirim olarak iletilecek.
+          </p>
+        </div>
+
+        <div class="p-5">
+          <textarea
+            class="textarea"
+            id="rejectReason"
+            placeholder="Örn: Eksik firma bilgileri nedeniyle talep şu an onaylanamadı."
+            data-i18n-placeholder="premiumRequests.rejectPlaceholder"
+          ></textarea>
+
+          <div class="mt-4 flex justify-end gap-2">
+            <button class="btn btn-secondary" id="cancelReject" type="button">
+              <span data-i18n="common.cancel">Vazgeç</span>
+            </button>
+
+            <button class="btn btn-danger" id="confirmReject" type="button">
+              <i data-lucide="x" class="h-4 w-4"></i>
+              <span data-i18n="common.reject">Reddet</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </template>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/notifications.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
+  <script>
+    const PREMIUM_STATUS_KEY = "pro_sicht_premium_request_statuses";
+
+    let rejectId = null;
+    let currentRows = [];
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function t(key, fallback = "") {
+      if (!window.I18n) return fallback || key;
+
+      const value = I18n.t(key);
+      if (!value || value === key) return fallback || key;
+
+      return value;
+    }
+
+    function label(key, trFallback, enFallback) {
+      return t(key, isEnglish() ? enFallback : trFallback);
+    }
+
+    function pageTitle() {
+      return label("premiumRequests.title", "Premium Talepler", "Premium Requests");
+    }
+
+    function pageSubtitle() {
+      return label(
+        "premiumRequests.subtitle",
+        "Kullanıcı paket talepleri ve erişim onayları",
+        "User package requests and access approvals"
+      );
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "premium-requests.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function applyPageI18n() {
+      if (window.I18n) I18n.apply();
+
+      document.title = `Admin | ${pageTitle()}`;
+
+      const exportText = document.querySelector("#exportPremiumText");
+      if (exportText) {
+        exportText.textContent = isEnglish() ? "Export" : "Dışa Aktar";
+      }
+
+      removeLooseDuplicateExportButtons();
+      renderCounts(currentRows);
+      lucide.createIcons();
+    }
+
+    function removeLooseDuplicateExportButtons() {
+      document.querySelectorAll("button, a").forEach((button) => {
+        if (button.id === "exportPremiumRequests") return;
+
+        const cleanText = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (
+          cleanText === "premiumRequests.export" ||
+          cleanText === "Dışa Aktar" ||
+          cleanText === "Export"
+        ) {
+          button.remove();
+        }
+      });
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (
+        raw === "onaylandi" ||
+        raw === "onaylandı" ||
+        raw === "approved" ||
+        raw === "approve" ||
+        raw === "aktif" ||
+        raw === "active"
+      ) {
+        return "approved";
+      }
+
+      if (
+        raw === "reddedildi" ||
+        raw === "red" ||
+        raw === "rejected" ||
+        raw === "reject" ||
+        raw === "declined"
+      ) {
+        return "rejected";
+      }
+
+      return "pending";
+    }
+
+    function statusLabel(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "approved") {
+        return label("premiumRequests.approved", "Onaylandı", "Approved");
+      }
+
+      if (normalized === "rejected") {
+        return label("premiumRequests.rejected", "Reddedildi", "Rejected");
+      }
+
+      return label("premiumRequests.pending", "Bekleyen", "Pending");
+    }
+
+    function badge(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "approved") return "badge-success";
+      if (normalized === "rejected") return "badge-danger";
+
+      return "badge-warning";
+    }
+
+    function getSavedStatuses() {
+      try {
+        const raw = localStorage.getItem(PREMIUM_STATUS_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (error) {
+        console.warn("Premium durumları okunamadı:", error);
+        return {};
+      }
+    }
+
+    function saveStatus(requestId, status, reason = "") {
+      const statuses = getSavedStatuses();
+
+      statuses[String(requestId)] = {
+        status: normalizeStatus(status),
+        reason,
+        updatedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(PREMIUM_STATUS_KEY, JSON.stringify(statuses));
+    }
+
+    function applySavedStatuses(rows) {
+      const statuses = getSavedStatuses();
+
+      return rows.map((row) => {
+        const saved = statuses[String(row.id)];
+
+        if (!saved) {
+          return {
+            ...row,
+            status: normalizeStatus(row.status)
+          };
+        }
+
+        return {
+          ...row,
+          status: normalizeStatus(saved.status),
+          rejectReason: saved.reason || row.rejectReason || "",
+          statusUpdatedAt: saved.updatedAt
+        };
+      });
+    }
+
+    function formatRequestDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch (error) {
+        try {
+          return Utils.formatDate(value);
+        } catch {
+          return value;
+        }
+      }
+    }
+
+    function renderCounts(rows = []) {
+      const pending = rows.filter((row) => normalizeStatus(row.status) === "pending").length;
+      const approved = rows.filter((row) => normalizeStatus(row.status) === "approved").length;
+      const rejected = rows.filter((row) => normalizeStatus(row.status) === "rejected").length;
+
+      const pendingCount = document.querySelector("#pendingCount");
+      const approvedCount = document.querySelector("#approvedCount");
+      const rejectedCount = document.querySelector("#rejectedCount");
+
+      if (pendingCount) pendingCount.textContent = `${pending} ${statusLabel("pending")}`;
+      if (approvedCount) approvedCount.textContent = `${approved} ${statusLabel("approved")}`;
+      if (rejectedCount) rejectedCount.textContent = `${rejected} ${statusLabel("rejected")}`;
+    }
+
+    function renderActions(row) {
+      const status = normalizeStatus(row.status);
+
+      if (status === "approved") {
+        return `
+          <span class="badge badge-success">
+            <i data-lucide="check" class="h-4 w-4"></i>
+            ${safeText(statusLabel(status))}
+          </span>
+        `;
+      }
+
+      if (status === "rejected") {
+        return `
+          <span class="badge badge-danger">
+            <i data-lucide="x" class="h-4 w-4"></i>
+            ${safeText(statusLabel(status))}
+          </span>
+        `;
+      }
+
+      return `
+        <div class="flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="button" data-approve="${safeText(row.id)}">
+            <i data-lucide="check" class="h-4 w-4"></i>
+            <span>${safeText(label("common.approve", "Onayla", "Approve"))}</span>
+          </button>
+
+          <button class="btn btn-danger" type="button" data-reject="${safeText(row.id)}">
+            <i data-lucide="x" class="h-4 w-4"></i>
+            <span>${safeText(label("common.reject", "Reddet", "Reject"))}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderEmpty() {
+      document.querySelector("#premiumTable").innerHTML = `
+        <tbody>
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-primary-dark">
+                  <i data-lucide="gem" class="h-8 w-8"></i>
+                </div>
+                <h3 data-i18n="premiumRequests.noRequestTitle">Premium talep bulunamadı</h3>
+                <p data-i18n="premiumRequests.noRequestText">Kullanıcı paket talebi gönderdiğinde burada görüntülenir.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderLoadError() {
+      document.querySelector("#premiumTable").innerHTML = `
+        <tbody>
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="grid h-16 w-16 place-items-center rounded-full bg-red-50 text-red-600">
+                  <i data-lucide="triangle-alert" class="h-8 w-8"></i>
+                </div>
+                <h3 data-i18n="premiumRequests.loadErrorTitle">Premium talepler yüklenemedi</h3>
+                <p data-i18n="premiumRequests.loadErrorText">Api.premiumRequests veya mock-data içindeki talep verilerini kontrol et.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderTable(rows) {
+      renderCounts(rows);
+
+      if (!rows.length) {
+        renderEmpty();
+        return;
+      }
+
+      document.querySelector("#premiumTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>${safeText(label("common.user", "Kullanıcı", "User"))}</th>
+            <th>${safeText(label("common.company", "Firma", "Company"))}</th>
+            <th>${safeText(label("common.package", "Paket", "Package"))}</th>
+            <th>${safeText(label("common.date", "Tarih", "Date"))}</th>
+            <th>${safeText(label("common.status", "Durum", "Status"))}</th>
+            <th>${safeText(label("common.action", "Aksiyon", "Action"))}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows.map((row) => {
+            const status = normalizeStatus(row.status);
+
+            return `
+              <tr>
+                <td>${safeText(row.user)}</td>
+                <td class="font-black text-text-dark">${safeText(row.company)}</td>
+                <td>${safeText(row.packageName)}</td>
+                <td>${safeText(formatRequestDate(row.requestedAt))}</td>
+                <td>
+                  <span class="badge ${badge(status)}">
+                    ${safeText(statusLabel(status))}
+                  </span>
+                </td>
+                <td>
+                  ${renderActions(row)}
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+
+      document.querySelectorAll("[data-approve]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const requestId = button.dataset.approve;
+
+          button.disabled = true;
+          button.innerHTML = `<i data-lucide="loader-circle" class="h-4 w-4"></i> ${safeText(label("premiumRequests.approving", "Onaylanıyor...", "Approving..."))}`;
+          lucide.createIcons();
+
+          try {
+            await Api.approvePremium(requestId);
+
+            saveStatus(requestId, "approved");
+
+            currentRows = currentRows.map((row) => {
+              if (String(row.id) !== String(requestId)) return row;
+
+              return {
+                ...row,
+                status: "approved"
+              };
+            });
+
+            Toast.show(label(
+              "premiumRequests.approvedToast",
+              "Premium erişimi açıldı ve kullanıcıya bildirim gönderildi.",
+              "Premium access has been enabled and the user has been notified."
+            ), {
+              type: "success"
+            });
+
+            renderTable(currentRows);
+          } catch (error) {
+            console.error("Premium talep onaylanırken hata oluştu:", error);
+
+            Toast.show(label(
+              "premiumRequests.approveErrorToast",
+              "Talep onaylanırken hata oluştu.",
+              "An error occurred while approving the request."
+            ), {
+              type: "danger",
+              title: label("common.error", "Hata", "Error")
+            });
+
+            await load();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-reject]").forEach((button) => {
+        button.addEventListener("click", () => {
+          rejectId = button.dataset.reject;
+          document.querySelector("#rejectReason").value = "";
+          document.querySelector("#rejectModal").classList.add("is-open");
+        });
+      });
+
+      applyPageI18n();
+    }
+
+    async function load() {
+      try {
+        const response = await Api.premiumRequests();
+        const rows = Array.isArray(response) ? response : [];
+
+        currentRows = applySavedStatuses(rows);
+
+        renderTable(currentRows);
+      } catch (error) {
+        console.error("Premium talepler yüklenirken hata oluştu:", error);
+
+        currentRows = [];
+        renderLoadError();
+
+        Toast.show(label(
+          "premiumRequests.loadErrorToast",
+          "Premium talepler yüklenirken hata oluştu.",
+          "An error occurred while loading premium requests."
+        ), {
+          type: "danger",
+          title: label("common.error", "Hata", "Error")
+        });
+      }
+    }
+
+    function bindEvents() {
+      const cancelReject = document.querySelector("#cancelReject");
+      const rejectModal = document.querySelector("#rejectModal");
+      const confirmReject = document.querySelector("#confirmReject");
+      const exportButton = document.querySelector("#exportPremiumRequests");
+
+      if (cancelReject) {
+        cancelReject.addEventListener("click", () => {
+          rejectId = null;
+          rejectModal.classList.remove("is-open");
+        });
+      }
+
+      if (rejectModal) {
+        rejectModal.addEventListener("click", (event) => {
+          if (event.target.id === "rejectModal") {
+            rejectId = null;
+            rejectModal.classList.remove("is-open");
+          }
+        });
+      }
+
+      if (confirmReject) {
+        confirmReject.addEventListener("click", async () => {
+          if (!rejectId) return;
+
+          const reason = document.querySelector("#rejectReason").value.trim();
+
+          confirmReject.disabled = true;
+          confirmReject.innerHTML = `<i data-lucide="loader-circle" class="h-4 w-4"></i> ${safeText(label("premiumRequests.rejecting", "Reddediliyor...", "Rejecting..."))}`;
+          lucide.createIcons();
+
+          try {
+            await Api.rejectPremium(rejectId, reason);
+
+            saveStatus(rejectId, "rejected", reason);
+
+            currentRows = currentRows.map((row) => {
+              if (String(row.id) !== String(rejectId)) return row;
+
+              return {
+                ...row,
+                status: "rejected",
+                rejectReason: reason
+              };
+            });
+
+            Toast.show(label(
+              "premiumRequests.rejectedToast",
+              "Talep reddedildi ve kullanıcıya bildirim gönderildi.",
+              "The request has been rejected and the user has been notified."
+            ), {
+              type: "warning"
+            });
+
+            rejectId = null;
+            rejectModal.classList.remove("is-open");
+
+            renderTable(currentRows);
+          } catch (error) {
+            console.error("Premium talep reddedilirken hata oluştu:", error);
+
+            Toast.show(label(
+              "premiumRequests.rejectErrorToast",
+              "Talep reddedilirken hata oluştu.",
+              "An error occurred while rejecting the request."
+            ), {
+              type: "danger",
+              title: label("common.error", "Hata", "Error")
+            });
+
+            await load();
+          } finally {
+            confirmReject.disabled = false;
+            confirmReject.innerHTML = `
+              <i data-lucide="x" class="h-4 w-4"></i>
+              <span>${safeText(label("common.reject", "Reddet", "Reject"))}</span>
+            `;
+            applyPageI18n();
+          }
+        });
+      }
+
+      if (exportButton) {
+        exportButton.addEventListener("click", () => {
+          if (!Array.isArray(currentRows) || currentRows.length === 0) {
+            Toast.show(label(
+              "premiumRequests.emptyExportToast",
+              "Dışa aktarılacak premium talep bulunamadı.",
+              "No premium requests available to export."
+            ), {
+              type: "warning",
+              title: label("premiumRequests.emptyExportTitle", "Boş kayıt", "Empty record")
+            });
+
+            return;
+          }
+
+          Export.csv("pro-sicht-premium-talepler.csv", currentRows);
+        });
+      }
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          rejectId = null;
+          document.querySelector("#rejectModal").classList.remove("is-open");
+        }
+      });
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        bindEvents();
+        renderTable(currentRows);
+        applyPageI18n();
+      };
+    }
+
+    bindEvents();
+    applyPageI18n();
+    load();
+  </script>
+</body>
+</html>

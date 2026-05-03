@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Finansal Süreç</title>
+  <link rel="icon" href="../assets/favicon.ico">
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body data-requires-role="admin">
+  <div id="adminPage"></div>
+
+  <template id="pageTemplate">
+    <section class="surface p-4">
+      <form id="filters" class="grid gap-3 md:grid-cols-4">
+        <div>
+          <label class="field-label" data-i18n="common.company">Firma</label>
+
+          <select class="select" name="company" id="companyFilter">
+            <option value="" data-i18n="common.all">Tümü</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="common.status">Durum</label>
+
+          <select class="select" name="status">
+            <option value="" data-i18n="common.all">Tümü</option>
+            <option value="Ödendi" data-i18n="financialProcess.paid">Ödendi</option>
+            <option value="Bekliyor" data-i18n="common.pending">Bekliyor</option>
+            <option value="Gecikti" data-i18n="financialProcess.overdue">Gecikti</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="financialProcess.startDate">Başlangıç</label>
+
+          <input
+            class="input"
+            type="text"
+            name="dateFrom"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="gg.aa.yyyy"
+            data-i18n-placeholder="financialProcess.datePlaceholder"
+          >
+        </div>
+
+        <div>
+          <label class="field-label" data-i18n="financialProcess.endDate">Bitiş</label>
+
+          <input
+            class="input"
+            type="text"
+            name="dateTo"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="gg.aa.yyyy"
+            data-i18n-placeholder="financialProcess.datePlaceholder"
+          >
+        </div>
+      </form>
+    </section>
+
+    <section class="mt-5 grid gap-5 xl:grid-cols-[1fr_320px]">
+      <article class="surface">
+        <div class="flex flex-col gap-3 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between">
+          <h2 class="admin-section-title" data-i18n="financialProcess.mainTitle">
+            Kim, neyi, ne zaman ödedi?
+          </h2>
+
+          <button class="btn btn-secondary" id="exportFinancialProcess" type="button">
+            <i data-lucide="download" class="h-5 w-5"></i>
+            <span data-i18n="common.export">Dışa Aktar</span>
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="processTable"></table>
+        </div>
+      </article>
+
+      <aside class="surface p-5">
+        <h2 class="admin-section-title" data-i18n="financialProcess.delayTracking">
+          Gecikme Takibi
+        </h2>
+
+        <div id="delayList" class="mt-4 grid gap-3"></div>
+      </aside>
+    </section>
+  </template>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
+  <script>
+    let currentRows = [];
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function t(key, fallback = "") {
+      if (!window.I18n) return fallback || key;
+
+      const value = I18n.t(key);
+
+      if (!value || value === key) {
+        return fallback || key;
+      }
+
+      return value;
+    }
+
+    function label(key, trFallback, enFallback) {
+      return t(key, isEnglish() ? enFallback : trFallback);
+    }
+
+    function pageTitle() {
+      return label("financialProcess.title", "Finansal Süreç Yönetimi", "Financial Process Management");
+    }
+
+    function pageSubtitle() {
+      return label(
+        "financialProcess.subtitle",
+        "Ödeme, gecikme ve tahsilat operasyonu",
+        "Payment, delay and collection operations"
+      );
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "financial-process.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function applyPageI18n() {
+      if (window.I18n) {
+        I18n.apply();
+      }
+
+      patchDatePlaceholders();
+      document.title = `Admin | ${pageTitle()}`;
+      lucide.createIcons();
+    }
+
+    function patchDatePlaceholders() {
+      const placeholder = isEnglish() ? "mm/dd/yyyy" : "gg.aa.yyyy";
+
+      document.querySelectorAll("input[name='dateFrom'], input[name='dateTo']").forEach((input) => {
+        input.placeholder = placeholder;
+        input.title = placeholder;
+      });
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeDate(value) {
+      if (!value) return "";
+
+      const clean = String(value).trim();
+
+      if (!clean) return "";
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+        return clean;
+      }
+
+      if (isEnglish()) {
+        const parts = clean.split("/");
+
+        if (parts.length !== 3) return clean;
+
+        const month = parts[0].padStart(2, "0");
+        const day = parts[1].padStart(2, "0");
+        const year = parts[2];
+
+        return `${year}-${month}-${day}`;
+      }
+
+      const parts = clean.split(".");
+
+      if (parts.length !== 3) return clean;
+
+      const day = parts[0].padStart(2, "0");
+      const month = parts[1].padStart(2, "0");
+      const year = parts[2];
+
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatProcessDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch (error) {
+        try {
+          return Utils.formatDate(value);
+        } catch {
+          return value;
+        }
+      }
+    }
+
+    function normalizeStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "ödendi" || raw === "odendi" || raw === "paid") return "paid";
+      if (raw === "gecikti" || raw === "overdue" || raw === "late") return "overdue";
+      if (raw === "bekliyor" || raw === "pending") return "pending";
+
+      return "pending";
+    }
+
+    function statusLabel(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "paid") {
+        return label("financialProcess.paid", "Ödendi", "Paid");
+      }
+
+      if (normalized === "overdue") {
+        return label("financialProcess.overdue", "Gecikti", "Overdue");
+      }
+
+      return label("common.pending", "Bekliyor", "Pending");
+    }
+
+    function badge(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "paid") return "badge-success";
+      if (normalized === "overdue") return "badge-danger";
+
+      return "badge-warning";
+    }
+
+    function renderCompanyOptions() {
+      const companyFilter = document.querySelector("#companyFilter");
+
+      if (!companyFilter) return;
+
+      const selectedValue = companyFilter.value;
+
+      companyFilter.innerHTML = `
+        <option value="" data-i18n="common.all">
+          ${safeText(label("common.all", "Tümü", "All"))}
+        </option>
+        ${MockData.companies.map((company) => `
+          <option value="${safeText(company.name)}" ${selectedValue === company.name ? "selected" : ""}>
+            ${safeText(company.name)}
+          </option>
+        `).join("")}
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderDelayList(rows) {
+      const delayedRows = rows.filter((row) => Number(row.delayDays) > 0);
+      const delayList = document.querySelector("#delayList");
+
+      if (!delayList) return;
+
+      if (!delayedRows.length) {
+        delayList.innerHTML = `
+          <p class="text-sm font-bold text-text-secondary" data-i18n="financialProcess.noDelay">
+            Gecikmeli tahsilat yok.
+          </p>
+        `;
+
+        applyPageI18n();
+        return;
+      }
+
+      delayList.innerHTML = delayedRows.map((row) => `
+        <div class="rounded-xl ${Number(row.delayDays) > 7 ? "bg-red-50" : "bg-amber-50"} p-3">
+          <p class="font-black">${safeText(row.company)}</p>
+          <p class="text-sm font-semibold">
+            ${safeText(row.delayDays)}
+            ${safeText(label("financialProcess.delayText", "gün gecikme", "days overdue"))}
+            ·
+            ${safeText(Utils.formatCurrency(row.amount))}
+          </p>
+        </div>
+      `).join("");
+
+      applyPageI18n();
+    }
+
+    function renderTable(rows) {
+      const table = document.querySelector("#processTable");
+
+      if (!table) return;
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>${safeText(label("common.company", "Firma", "Company"))}</th>
+            <th>${safeText(label("financialProcess.payer", "Ödeyen", "Payer"))}</th>
+            <th>${safeText(label("financialProcess.item", "Kalem", "Item"))}</th>
+            <th>${safeText(label("common.date", "Tarih", "Date"))}</th>
+            <th>${safeText(label("financialProcess.amount", "Tutar", "Amount"))}</th>
+            <th>${safeText(label("common.status", "Durum", "Status"))}</th>
+            <th>${safeText(label("financialProcess.delay", "Gecikme", "Delay"))}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td class="font-black">${safeText(row.company)}</td>
+              <td>${safeText(row.payer)}</td>
+              <td>${safeText(row.item)}</td>
+              <td>${safeText(formatProcessDate(row.paidAt))}</td>
+              <td>${safeText(Utils.formatCurrency(row.amount))}</td>
+              <td>
+                <span class="badge ${badge(row.status)}">
+                  ${safeText(statusLabel(row.status))}
+                </span>
+              </td>
+              <td>
+                ${safeText(row.delayDays)}
+                ${safeText(label("financialProcess.day", "gün", "days"))}
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    async function load() {
+      const filtersForm = document.querySelector("#filters");
+
+      if (!filtersForm) return;
+
+      try {
+        const filters = Object.fromEntries(new FormData(filtersForm).entries());
+
+        filters.dateFrom = normalizeDate(filters.dateFrom);
+        filters.dateTo = normalizeDate(filters.dateTo);
+
+        const rows = await Api.financialProcess(filters);
+
+        currentRows = Array.isArray(rows) ? rows : [];
+
+        renderTable(currentRows);
+        renderDelayList(currentRows);
+      } catch (error) {
+        console.error("Finansal süreç verileri yüklenirken hata oluştu:", error);
+
+        currentRows = [];
+
+        Toast.show(label(
+          "financialProcess.loadErrorToast",
+          "Finansal süreç verileri yüklenirken hata oluştu.",
+          "An error occurred while loading financial process data."
+        ), {
+          type: "danger",
+          title: label("common.error", "Hata", "Error")
+        });
+      }
+    }
+
+    function bindEvents() {
+      const filters = document.querySelector("#filters");
+      const exportButton = document.querySelector("#exportFinancialProcess");
+
+      if (filters) {
+        filters.addEventListener("change", load);
+        filters.addEventListener("input", Utils.debounce(load, 150));
+      }
+
+      if (exportButton) {
+        exportButton.addEventListener("click", () => {
+          if (!Array.isArray(currentRows) || currentRows.length === 0) {
+            Toast.show(label(
+              "financialProcess.emptyExportToast",
+              "Dışa aktarılacak finansal süreç kaydı bulunamadı.",
+              "No financial process records available to export."
+            ), {
+              type: "warning",
+              title: label("financialProcess.emptyExportTitle", "Boş kayıt", "Empty record")
+            });
+
+            return;
+          }
+
+          Export.csv("pro-sicht-finansal-surec.csv", currentRows);
+        });
+      }
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        renderCompanyOptions();
+        bindEvents();
+        renderTable(currentRows);
+        renderDelayList(currentRows);
+        applyPageI18n();
+      };
+    }
+
+    renderCompanyOptions();
+    bindEvents();
+    applyPageI18n();
+    load();
+  </script>
+</body>
+</html>

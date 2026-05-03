@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Ayarlar</title>
+  <link rel="icon" href="../assets/favicon.ico">
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body data-requires-role="admin">
+  <div id="adminPage"></div>
+
+  <template id="pageTemplate">
+    <section class="grid gap-5 xl:grid-cols-2">
+
+      <form class="surface p-5">
+        <h2 class="admin-section-title mb-4" data-i18n="settings.profileInfo">
+          Profil Bilgileri
+        </h2>
+
+        <div class="grid gap-4">
+          <div>
+            <label class="field-label" data-i18n="settings.fullName">
+              Ad soyad
+            </label>
+            <input class="input" value="Pro Sicht Admin">
+          </div>
+
+          <div>
+            <label class="field-label" data-i18n="settings.email">
+              E-posta
+            </label>
+            <input class="input" value="admin@prosicht.com">
+          </div>
+
+          <button class="btn btn-primary" type="button" data-save data-i18n="settings.saveProfile">
+            Kaydet
+          </button>
+        </div>
+      </form>
+
+      <form class="surface p-5">
+        <h2 class="admin-section-title mb-4" data-i18n="settings.changePassword">
+          Şifre Değiştir
+        </h2>
+
+        <div class="grid gap-4">
+          <input
+            class="input"
+            type="password"
+            placeholder="Mevcut şifre"
+            data-i18n-placeholder="settings.currentPassword"
+          >
+
+          <input
+            class="input"
+            type="password"
+            placeholder="Yeni şifre"
+            data-i18n-placeholder="settings.newPassword"
+          >
+
+          <input
+            class="input"
+            type="password"
+            placeholder="Yeni şifre tekrar"
+            data-i18n-placeholder="settings.newPasswordAgain"
+          >
+
+          <button class="btn btn-primary" type="button" data-save data-i18n="settings.updatePassword">
+            Şifreyi Güncelle
+          </button>
+        </div>
+      </form>
+
+      <form class="surface p-5">
+        <h2 class="admin-section-title mb-4" data-i18n="settings.systemSettings">
+          Sistem Ayarları
+        </h2>
+
+        <div class="grid gap-4">
+          <div>
+            <label class="field-label" data-i18n="settings.defaultLanguage">
+              Varsayılan dil
+            </label>
+
+            <select class="select" id="languageSelect">
+              <option value="tr" data-i18n="settings.turkish">Türkçe</option>
+              <option value="en" data-i18n="settings.english">English</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" data-i18n="settings.theme">
+              Tema
+            </label>
+
+            <select class="select" id="themeSelect">
+              <option value="light" data-i18n="settings.light">Açık</option>
+              <option value="dark" data-i18n="settings.dark">Koyu</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" type="button" data-save data-i18n="settings.saveSettings">
+            Ayarları Kaydet
+          </button>
+        </div>
+      </form>
+
+      <form class="surface p-5">
+        <h2 class="admin-section-title mb-4" data-i18n="settings.apiKeys">
+          API Anahtarları (Mock)
+        </h2>
+
+        <div class="grid gap-4">
+          <input class="input" value="OCR_KEY_mock_********">
+          <input class="input" value="LLM_KEY_mock_********">
+          <input class="input" value="PPTX_SERVICE_mock_********">
+
+          <button class="btn btn-primary" type="button" data-save data-i18n="settings.saveKeys">
+            Anahtarları Kaydet
+          </button>
+        </div>
+      </form>
+
+    </section>
+  </template>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
+  <script>
+    AdminLayout.render({
+      active: "settings.html",
+      title: I18n.t("settings.title"),
+      subtitle: I18n.t("settings.subtitle"),
+      content: document.querySelector("#pageTemplate").innerHTML
+    });
+
+    const languageSelect = document.querySelector("#languageSelect");
+    const themeSelect = document.querySelector("#themeSelect");
+
+    if (languageSelect) {
+      languageSelect.value = I18n.locale || "tr";
+
+      languageSelect.addEventListener("change", (event) => {
+        I18n.setLocale(event.target.value);
+
+        AdminLayout.render({
+          active: "settings.html",
+          title: I18n.t("settings.title"),
+          subtitle: I18n.t("settings.subtitle"),
+          content: document.querySelector("#pageTemplate").innerHTML
+        });
+
+        bindSettingsEvents();
+        I18n.apply();
+        lucide.createIcons();
+      });
+    }
+
+    function bindSettingsEvents() {
+      document.querySelectorAll("[data-save]").forEach((button) => {
+        button.onclick = () => {
+          Toast.show(I18n.t("settings.savedToast"), {
+            type: "success"
+          });
+        };
+      });
+
+      const newLanguageSelect = document.querySelector("#languageSelect");
+      const newThemeSelect = document.querySelector("#themeSelect");
+
+      if (newLanguageSelect) {
+        newLanguageSelect.value = I18n.locale || "tr";
+
+        newLanguageSelect.onchange = (event) => {
+          I18n.setLocale(event.target.value);
+
+          AdminLayout.render({
+            active: "settings.html",
+            title: I18n.t("settings.title"),
+            subtitle: I18n.t("settings.subtitle"),
+            content: document.querySelector("#pageTemplate").innerHTML
+          });
+
+          bindSettingsEvents();
+          I18n.apply();
+          lucide.createIcons();
+        };
+      }
+
+      if (newThemeSelect) {
+        const savedTheme = localStorage.getItem("theme") || "light";
+        newThemeSelect.value = savedTheme;
+
+        newThemeSelect.onchange = (event) => {
+          ThemeToggle.apply(event.target.value);
+        };
+      }
+    }
+
+    bindSettingsEvents();
+    I18n.apply();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
