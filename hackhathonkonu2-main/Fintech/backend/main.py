@@ -39,6 +39,7 @@ Base.metadata.create_all(bind=engine)
 def ensure_demo_schema():
     """SQLite create_all yeni kolon eklemez; demo icin hafif migrasyon."""
     with engine.begin() as conn:
+        # ---- premium_requests kolon migrasyonu ----
         existing = {row[1] for row in conn.execute(text("PRAGMA table_info(premium_requests)"))}
         for name, ddl in {
             "user_id": "ALTER TABLE premium_requests ADD COLUMN user_id VARCHAR",
@@ -50,6 +51,25 @@ def ensure_demo_schema():
         }.items():
             if name not in existing:
                 conn.execute(text(ddl))
+
+        # ---- companies JSON/metadata kolon migrasyonu ----
+        # SQLite JSON tipi desteklenmediğinden TEXT olarak ekliyoruz; SQLAlchemy JSON serialize/deserialize eder.
+        company_existing = {row[1] for row in conn.execute(text("PRAGMA table_info(companies)"))}
+        for name, ddl in {
+            "financial_summary": "ALTER TABLE companies ADD COLUMN financial_summary TEXT",
+            "business_activities": "ALTER TABLE companies ADD COLUMN business_activities TEXT",
+            "history": "ALTER TABLE companies ADD COLUMN history TEXT",
+            "banks": "ALTER TABLE companies ADD COLUMN banks TEXT",
+            "pending_collections": "ALTER TABLE companies ADD COLUMN pending_collections TEXT",
+            "paid_collections": "ALTER TABLE companies ADD COLUMN paid_collections TEXT",
+            "cashflow": "ALTER TABLE companies ADD COLUMN cashflow TEXT",
+            "debts_receivables": "ALTER TABLE companies ADD COLUMN debts_receivables TEXT",
+            "projects": "ALTER TABLE companies ADD COLUMN projects TEXT",
+        }.items():
+            if name not in company_existing:
+                conn.execute(text(ddl))
+
+        # Index'ler
         for ddl in [
             "CREATE INDEX IF NOT EXISTS ix_companies_status ON companies(status)",
             "CREATE INDEX IF NOT EXISTS ix_financial_reports_company_id ON financial_reports(company_id)",
@@ -511,15 +531,62 @@ def _mock_financial(company: Company) -> dict:
 
 
 def _financial_payload(company: Company) -> dict:
+    """
+    Firma bazlı verileri Company kolonlarından oku.
+    Eğer kolonlar boşsa legacy mock üret ve çağrı yapanın UI'ı çalışsın diye return et.
+    """
+    # ---- Stored (kalıcı) veri ----
+    if company.financial_summary and company.banks and company.cashflow:
+        try:
+            financial_summary = company.financial_summary or {}
+            summary = financial_summary.get("summary") or {}
+
+            return {
+                "history": company.history or "",
+                "businessActivities": company.business_activities or {},
+                "term": (company.business_activities or {}).get("term", "45 gün"),
+                "paymentTerm": (company.business_activities or {}).get("paymentTerm", "30% peşin, 70% teslim sonrası"),
+                "tradeLimit": (company.business_activities or {}).get("tradeLimit", 8500000),
+
+                "summary": {
+                    # UI'nın beklediği alanlar
+                    "assets": summary.get("assets", summary.get("equity", 0) * 1.2),
+                    "liabilities": summary.get("liabilities", summary.get("debt", 0)),
+                    "revenue": summary.get("revenue", 0),
+                    "grossProfit": summary.get("grossProfit", 0),
+                    "netProfit": summary.get("netProfit", 0),
+                    "equity": summary.get("equity", 0),
+                    "debt": summary.get("debt", 0),
+                    "totalDebt": summary.get("totalDebt", summary.get("debt", 0)),
+                    "totalReceivable": summary.get("totalReceivable", 0),
+                },
+
+                "banks": company.banks or [],
+                "pendingCollections": company.pending_collections or [],
+                "paidCollections": company.paid_collections or [],
+                "cashflow": company.cashflow or {},
+
+                "maturity": (company.debts_receivables or {}).get("maturity", []),
+                "projects": company.projects or [],
+
+                "bankExposure": (financial_summary.get("bankExposure") or []),
+            }
+        except Exception:
+            # JSON formatı beklenmeyense fallback'a düş
+            pass
+
+    # ---- Legacy fallback mock ----
     base = _mock_financial(company)
     rev = company.actual_turnover or 50000000
     debt = base["summary"]["debt"]
     receivable = rev * 0.18
+
     banks = [
         {"name": "Garanti BBVA", "accountNo": "TR12 0006 2000", "balance": rev * 0.018, "creditLimit": debt * 0.42, "usage": debt * 0.28, "spark": [32, 35, 34, 39, 44, 42]},
         {"name": "Is Bankasi", "accountNo": "TR44 0006 4000", "balance": rev * 0.012, "creditLimit": debt * 0.35, "usage": debt * 0.20, "spark": [25, 27, 31, 28, 34, 36]},
         {"name": "Akbank", "accountNo": "TR98 0004 6000", "balance": rev * 0.009, "creditLimit": debt * 0.30, "usage": debt * 0.18, "spark": [18, 21, 19, 23, 22, 27]},
     ]
+
     base["summary"].update({
         "assets": rev * 0.82,
         "liabilities": debt,
@@ -527,7 +594,13 @@ def _financial_payload(company: Company) -> dict:
         "totalReceivable": receivable,
         "grossProfit": rev * 0.22,
     })
+
     base.update({
+        "history": company.history or "Şirketin faaliyetleri dönemsel olarak istikrarlı nakit akışı ile desteklenmektedir.",
+        "term": (company.business_activities or {}).get("term", "45 gün"),
+        "paymentTerm": (company.business_activities or {}).get("paymentTerm", "30% peşin, 70% teslim sonrası"),
+        "tradeLimit": (company.business_activities or {}).get("tradeLimit", 8500000),
+
         "banks": banks,
         "pendingCollections": [
             {"date": "2026-05-12", "customer": "ABC Ticaret Ltd.", "invoiceNo": "F-1001", "amount": rev * 0.012, "due": "2026-06-15", "status": "Bekliyor"},
@@ -977,11 +1050,56 @@ def analyze_financial(company_id: str, payload: dict = None, db: Session = Depen
     if not company:
         raise HTTPException(status_code=404, detail="Şirket bulunamadı")
 
-    data = {
-        "name": company.name,
-        "sector": company.sector,
-        "summary": (payload or {}).get("summary", _financial_payload(company)["summary"]),
-    }
+    # Firma bazlı stored financial payload
+    financial = _financial_payload(company)
+
+    # UI override: financial form'dan gelen sayısal alanlar + history/term/paymentTerm/tradeLimit
+    override = (payload or {}).get("summary") or {}
+    if isinstance(override, dict) and override:
+        def _to_float(v):
+            try:
+                if v is None or v == "":
+                    return None
+                return float(v)
+            except Exception:
+                return None
+
+        # summary sayısal override'ları
+        summary_obj = financial.get("summary") or {}
+        for key in [
+            "assets", "liabilities", "revenue", "grossProfit", "netProfit",
+            "equity", "debt", "totalDebt", "totalReceivable",
+        ]:
+            if key in override:
+                val = _to_float(override.get(key))
+                if val is not None:
+                    summary_obj[key] = val
+        financial["summary"] = summary_obj
+
+        # top-level metin/plan override'ları
+        if "history" in override:
+            financial["history"] = override.get("history") or ""
+        if "term" in override:
+            financial["term"] = override.get("term") or financial.get("term")
+        if "paymentTerm" in override:
+            financial["paymentTerm"] = override.get("paymentTerm") or financial.get("paymentTerm")
+        if "tradeLimit" in override:
+            val = _to_float(override.get("tradeLimit"))
+            if val is not None:
+                financial["tradeLimit"] = val
+
+        # businessActivities içini de eşitle (varsa)
+        ba = financial.get("businessActivities") or {}
+        if isinstance(ba, dict):
+            if "term" in financial:
+                ba["term"] = financial.get("term")
+            if "paymentTerm" in financial:
+                ba["paymentTerm"] = financial.get("paymentTerm")
+            if "tradeLimit" in financial:
+                ba["tradeLimit"] = financial.get("tradeLimit")
+        financial["businessActivities"] = ba
+
+    data = {"name": company.name, "sector": company.sector, "financial": financial}
 
     markdown = services.get_ai_analysis(data)
     generated_at = datetime.now(timezone.utc).isoformat()
@@ -1026,13 +1144,20 @@ def get_pptx(company_id: str, db: Session = Depends(get_db), current=Depends(req
         .first()
     )
 
+    # Stored financial payload (ve varsa rapordaki raw_data'dan gelen financial)
+    financial = None
+    if report and report.raw_data and isinstance(report.raw_data, dict):
+        financial = report.raw_data.get("financial")
+
+    if not financial:
+        financial = _financial_payload(company)
+
     if report and report.ai_analysis:
         analysis = report.ai_analysis
     else:
-        analysis = services.get_ai_analysis({"name": company.name, "sector": company.sector,
-                                              "summary": _financial_payload(company)["summary"]})
+        analysis = services.get_ai_analysis({"name": company.name, "sector": company.sector, "financial": financial})
 
-    file_path = services.generate_pptx(company.name, analysis)
+    file_path = services.generate_pptx(company.name, analysis, financial=financial)
 
     add_log(db, "ai.pptx.generate", current["email"], {
         "companyId": company_id,
