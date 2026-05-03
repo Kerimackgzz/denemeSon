@@ -1,30 +1,53 @@
 (function () {
+  function L(trValue, enValue) {
+    return window.I18n?.l ? window.I18n.l(trValue, enValue) : trValue;
+  }
+
+  function T(value) {
+    return window.I18n?.translate ? window.I18n.translate(value) : value;
+  }
+
   function relativeTime(dateValue) {
     const diff = Math.max(0, Date.now() - new Date(dateValue).getTime());
     const minutes = Math.floor(diff / 60000);
-    if (minutes < 1) return "az önce";
-    if (minutes < 60) return `${minutes} dk önce`;
+    if (minutes < 1) return L("az önce", "just now");
+    if (minutes < 60) return L(`${minutes} dk önce`, `${minutes} min ago`);
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} saat önce`;
-    return `${Math.floor(hours / 24)} gün önce`;
+    if (hours < 24) return L(`${hours} saat önce`, `${hours} hr ago`);
+    return L(`${Math.floor(hours / 24)} gün önce`, `${Math.floor(hours / 24)} days ago`);
   }
 
   function getItems() {
     const user = window.Auth?.getUser?.() || JSON.parse(window.localStorage.getItem("authUser") || window.localStorage.getItem("user") || "null");
     const allUserNotifications = JSON.parse(window.localStorage.getItem("userNotifications") || "{}");
     const directItems = user?.id ? (allUserNotifications[user.id] || []) : [];
-    const userItems = window.MockData?.notifications || [];
-    const premiumItems = (window.MockData?.premiumRequests || [])
-      .filter((item) => item.status === "Bekliyor")
-      .map((item) => ({
-        id: `premium-${item.id}`,
-        type: "premium",
-        title: "Premium talebi bekliyor",
-        message: `${item.company} - ${item.packageName}`,
-        createdAt: item.requestedAt,
-        read: false
-      }));
-    return [...premiumItems, ...directItems, ...userItems].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    if (user?.role === "admin") {
+      // Admin: SADECE bekleyen premium talepleri + admin rolüne yönelik mock bildirimler
+      // localStorage userNotifications admin'e gösterilmez (bunlar kullanıcıların bildirimleri)
+      const premiumItems = (window.MockData?.premiumRequests || [])
+        .filter((item) => ["bekliyor", "pending"].includes(String(item.status || "").toLocaleLowerCase("tr-TR")))
+        .map((item) => ({
+          id: `premium-${item.id}`,
+          type: "premium",
+          title: L("Premium talebi bekliyor", "Pending premium request"),
+          message: `${item.company} - ${item.packageName}`,
+          createdAt: item.requestedAt,
+          read: false
+        }));
+      const adminMockItems = (window.MockData?.notifications || [])
+        .filter((n) => n.role === "admin");
+      return [...premiumItems, ...adminMockItems]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    } else {
+      // Kullanıcı sadece: kendi bildirimleri + kendi userId/companyId'sine ait mock bildirimler
+      const userId = String(user?.id || "");
+      const companyId = user?.companyId;
+      const userMockItems = (window.MockData?.notifications || [])
+        .filter((n) => String(n.user_id) === userId || (companyId && n.companyId === companyId));
+      return [...directItems, ...userMockItems]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
   }
 
   function addNotification(userId, notification) {
@@ -88,20 +111,20 @@
     dropdown.innerHTML = `
       <div class="flex items-center justify-between border-b border-slate-100 p-3">
         <strong data-i18n="notifications">Bildirimler</strong>
-        <button class="text-xs font-black text-primary-dark" data-mark-all-read type="button">Tümünü okundu işaretle</button>
+        <button class="text-xs font-black text-primary-dark" data-mark-all-read type="button">${L("Tümünü okundu işaretle", "Mark all as read")}</button>
       </div>
       <div class="max-h-[360px] overflow-auto">
         ${items.length ? items.map((item) => `
           <div class="grid grid-cols-[36px_1fr] gap-3 border-b border-slate-100 p-3 ${item.read ? "" : "bg-emerald-50"}">
             <div class="notification-icon h-9 w-9"><i data-lucide="${icon(item.type)}" class="h-4 w-4"></i></div>
             <div>
-              <p class="text-sm font-black text-text-dark">${item.title}</p>
-              <p class="mt-1 text-xs font-semibold text-text-secondary">${item.message}</p>
+              <p class="text-sm font-black text-text-dark">${T(item.title)}</p>
+              <p class="mt-1 text-xs font-semibold text-text-secondary">${T(item.message)}</p>
               <p class="mt-1 text-xs font-black text-primary-dark">${relativeTime(item.createdAt)}</p>
             </div>
-          </div>`).join("") : '<div class="p-4 text-sm font-bold text-text-secondary">Henüz bildirim yok.</div>'}
+          </div>`).join("") : `<div class="p-4 text-sm font-bold text-text-secondary">${L("Henüz bildirim yok.", "No notifications yet.")}</div>`}
       </div>
-      <a class="block p-3 text-center text-sm font-black text-primary-dark" href="${listUrl()}">Tüm bildirimleri görüntüle</a>`;
+      <a class="block p-3 text-center text-sm font-black text-primary-dark" href="${listUrl()}">${L("Tüm bildirimleri görüntüle", "View all notifications")}</a>`;
     dropdown.querySelector("[data-mark-all-read]")?.addEventListener("click", async () => {
       if (window.Api?.markNotificationsRead) await window.Api.markNotificationsRead();
       init();
@@ -126,20 +149,11 @@
     });
   }
 
-  let _lastUnread = -1;
-
-  function initIfChanged() {
-    const unread = getItems().filter((item) => !item.read).length;
-    if (unread === _lastUnread) return;
-    _lastUnread = unread;
-    init();
-  }
-
   document.addEventListener("click", () => {
     document.querySelectorAll("[data-notification-dropdown]").forEach((node) => node.classList.add("hidden"));
   });
   document.addEventListener("DOMContentLoaded", init);
-  window.addEventListener("notificationschange", () => { _lastUnread = -1; init(); });
-  window.setInterval(initIfChanged, 30000);
+  window.addEventListener("notificationschange", init);
+  window.setInterval(init, 5000);
   window.Notifications = { init, getItems, addNotification, getUserNotifications, markAsRead };
 })();

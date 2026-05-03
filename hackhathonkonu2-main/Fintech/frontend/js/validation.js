@@ -11,6 +11,22 @@
     dateAfter: "Bitiş tarihi başlangıç tarihinden sonra olmalıdır."
   };
 
+  const englishMessages = {
+    required: "This field is required.",
+    email: "Enter a valid email address.",
+    password: "Password must be at least 6 characters.",
+    taxNo: "Tax number must be 10 digits.",
+    phone: "Enter a valid phone number.",
+    match: "Fields do not match.",
+    registry: "Trade registry no may contain only numbers and hyphens.",
+    money: "Enter a non-negative numeric amount.",
+    dateAfter: "End date must be after the start date."
+  };
+
+  function messageFor(rule) {
+    return window.I18n?.locale === "en" ? englishMessages[rule] : messages[rule];
+  }
+
   const validators = {
     required(value) {
       return String(value || "").trim().length > 0;
@@ -54,7 +70,7 @@
       if (rule.startsWith("match:")) {
         const target = document.querySelector(rule.split(":")[1]);
         if (target && target.value !== value) {
-          setError(input, messages.match);
+          setError(input, messageFor("match"));
           return false;
         }
         continue;
@@ -62,13 +78,13 @@
       if (rule.startsWith("dateAfter:")) {
         const target = document.querySelector(rule.split(":")[1]);
         if (target && target.value && value && new Date(value) <= new Date(target.value)) {
-          setError(input, messages.dateAfter);
+          setError(input, messageFor("dateAfter"));
           return false;
         }
         continue;
       }
       if (validators[rule] && !validators[rule](value)) {
-        setError(input, messages[rule]);
+        setError(input, messageFor(rule));
         return false;
       }
     }
@@ -95,7 +111,7 @@
     const end = endInput?.value;
     if (!start || !end || !endInput) return true;
     if (new Date(end) <= new Date(start)) {
-      setError(endInput, messages.dateAfter);
+      setError(endInput, messageFor("dateAfter"));
       return false;
     }
     setError(endInput, "");

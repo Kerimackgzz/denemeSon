@@ -1,4 +1,8 @@
 (function () {
+  function L(trValue, enValue) {
+    return window.I18n?.l ? window.I18n.l(trValue, enValue) : trValue;
+  }
+
   function getUser() {
     return JSON.parse(window.localStorage.getItem("authUser") || window.localStorage.getItem("user") || "null");
   }
@@ -56,8 +60,12 @@
   function hasFeatureAccess(featureKey) {
     const user = getUser();
     if (!user) return false;
+    // localStorage'daki güncel veriyi önce al, MockData sadece yoksa fallback
+    const fromStorage = user.unlockedFeatures || [];
     const stored = window.MockData?.users?.find((item) => item.id === user.id || item.email === user.email);
-    const unlocked = stored?.unlockedFeatures || user.unlockedFeatures || [];
+    const fromMock = stored?.unlockedFeatures || [];
+    // İkisini birleştir — backend onayladıysa localStorage'da olur, MockData'da yoksa da çalışır
+    const unlocked = Array.from(new Set([...fromStorage, ...fromMock]));
     return unlocked.includes(featureKey) || unlocked.includes("all_premium");
   }
 
@@ -90,7 +98,7 @@
     const allowedPages = ["company-info.html", "notifications.html"];
     const currentPage = window.location.pathname.split("/").pop();
     if (!allowedPages.includes(currentPage)) {
-      window.Toast?.show("Firmanız admin onayı bekliyor. Onaylanana kadar diğer sayfalara erişemezsiniz.", { type: "warning" });
+      window.Toast?.show(L("Firmanız admin onayı bekliyor. Onaylanana kadar diğer sayfalara erişemezsiniz.", "Your company is waiting for admin approval. You cannot access other pages until it is approved."), { type: "warning" });
       window.location.href = "company-info.html";
       return false;
     }
@@ -108,21 +116,21 @@
     if (!window.Validation.validateForm(form)) return;
     const button = form.querySelector("button[type='submit']");
     button.disabled = true;
-    button.innerHTML = '<span class="spinner"></span> Giriş yapılıyor';
+    button.innerHTML = `<span class="spinner"></span> ${L("Giriş yapılıyor", "Signing in")}`;
     try {
       const result = await window.Api.login({
         email: form.email.value.trim(),
         password: form.password.value
       });
       setSession(result, form.remember.checked);
-      window.Toast.show("Rolünüze göre panele yönlendiriliyorsunuz.", { type: "success" });
+      window.Toast.show(L("Rolünüze göre panele yönlendiriliyorsunuz.", "You are being redirected to the panel for your role."), { type: "success" });
       window.setTimeout(() => {
         window.location.href = roleHome(result.user.role);
       }, 450);
     } catch (error) {
-      window.Toast.show("E-posta veya şifre hatalı", { type: "error" });
+      window.Toast.show(L("E-posta veya şifre hatalı", "Email or password is incorrect"), { type: "error" });
       button.disabled = false;
-      button.textContent = "Giriş Yap";
+      button.textContent = L("Giriş Yap", "Sign In");
     }
   }
 
@@ -132,7 +140,7 @@
     if (!window.Validation.validateForm(form)) return;
     const button = form.querySelector("button[type='submit']");
     button.disabled = true;
-    button.innerHTML = '<span class="spinner"></span> Kayıt alınıyor';
+    button.innerHTML = `<span class="spinner"></span> ${L("Kayıt alınıyor", "Creating account")}`;
     try {
       await window.Api.register({
         fullName: form.fullName.value.trim(),
@@ -142,14 +150,14 @@
         taxNo: form.taxNo.value.trim(),
         phone: form.phone.value.trim()
       });
-      window.Toast.show("Kaydınız alındı. Admin onayından sonra giriş yapabilirsiniz.", { type: "success", duration: 5600 });
+      window.Toast.show(L("Kaydınız alındı. Admin onayından sonra giriş yapabilirsiniz.", "Your registration has been received. You can sign in after admin approval."), { type: "success", duration: 5600 });
       window.setTimeout(() => {
         window.location.href = "index.html";
       }, 1500);
     } catch (error) {
-      window.Toast.show("Kayıt gönderilemedi. Lütfen bilgileri kontrol edin.", { type: "error" });
+      window.Toast.show(L("Kayıt gönderilemedi. Lütfen bilgileri kontrol edin.", "Registration could not be submitted. Please check the information."), { type: "error" });
       button.disabled = false;
-      button.textContent = "Hesap Oluştur";
+      button.textContent = L("Hesap Oluştur", "Create Account");
     }
   }
 
@@ -163,9 +171,28 @@
     });
     const user = getUser();
     document.querySelectorAll("[data-current-user]").forEach((node) => {
-      node.textContent = user?.name || "Misafir";
+      node.textContent = user?.name || L("Misafir", "Guest");
     });
   }
 
-  window.Auth = { getUser, requireAuth, redirectIfAuthed, handleLogin, handleRegister, clearSession, bindCommon, hasFeatureAccess, unlockFeature, checkApprovalGate };
+  // Backend'den güncel kullanıcı verisini çekip localStorage'ı günceller.
+  async function refreshSession() {
+    try {
+      const token = window.localStorage.getItem("authToken");
+      if (!token) return false;
+      const API_BASE = window.localStorage.getItem("apiBaseUrl") || "";
+      const res = await fetch(`${API_BASE}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return false;
+      const freshUser = await res.json();
+      if (freshUser && freshUser.email) {
+        refreshCurrentUser(freshUser);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  window.Auth = { getUser, requireAuth, redirectIfAuthed, handleLogin, handleRegister, clearSession, bindCommon, hasFeatureAccess, unlockFeature, checkApprovalGate, refreshSession };
 })();

@@ -9,7 +9,8 @@ from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy import text
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import String, cast, or_, text
 from sqlalchemy.orm import Session
 
 from database import (
@@ -72,11 +73,21 @@ def ensure_demo_schema():
         # Index'ler
         for ddl in [
             "CREATE INDEX IF NOT EXISTS ix_companies_status ON companies(status)",
+            "CREATE INDEX IF NOT EXISTS ix_companies_contract_type ON companies(contract_type)",
+            "CREATE INDEX IF NOT EXISTS ix_companies_contract_end ON companies(contract_end)",
+            "CREATE INDEX IF NOT EXISTS ix_companies_status_contract_end ON companies(status, contract_end)",
             "CREATE INDEX IF NOT EXISTS ix_financial_reports_company_id ON financial_reports(company_id)",
+            "CREATE INDEX IF NOT EXISTS ix_financial_reports_company_created_at ON financial_reports(company_id, created_at)",
             "CREATE INDEX IF NOT EXISTS ix_logs_type_created_at ON logs(type, created_at)",
             "CREATE INDEX IF NOT EXISTS ix_logs_user ON logs(user)",
+            "CREATE INDEX IF NOT EXISTS ix_logs_user_created_at ON logs(user, created_at)",
+            "CREATE INDEX IF NOT EXISTS ix_logs_created_at ON logs(created_at)",
             "CREATE INDEX IF NOT EXISTS ix_premium_requests_status ON premium_requests(status)",
             "CREATE INDEX IF NOT EXISTS ix_notifications_user_read ON notifications(user_id, read)",
+            "CREATE INDEX IF NOT EXISTS ix_contracts_status_end ON contracts(status, end)",
+            "CREATE INDEX IF NOT EXISTS ix_subscriptions_status_next_payment ON subscriptions(status, next_payment)",
+            "CREATE INDEX IF NOT EXISTS ix_financial_process_status_paid_at ON financial_process(status, paid_at)",
+            "CREATE INDEX IF NOT EXISTS ix_financial_process_company_paid_at ON financial_process(company, paid_at)",
         ]:
             conn.execute(text(ddl))
 
@@ -232,6 +243,11 @@ def login(payload: dict, db: Session = Depends(get_db)):
     logger.info(f"Login: {user.email}")
 
     return {"token": token, "user": user_dict}
+
+
+@app.get("/api/auth/me")
+def get_me(current=Depends(get_current_user)):
+    return current
 
 
 @app.post("/api/auth/register")
@@ -630,11 +646,180 @@ def _financial_payload(company: Company) -> dict:
     return base
 
 
+def _money_number(value, default=0.0):
+    if value is None or value == "":
+        return default
+    if isinstance(value, (int, float)):
+        return float(value)
+    cleaned = (
+        str(value)
+        .replace("₺", "")
+        .replace("TL", "")
+        .replace("tl", "")
+        .replace(" ", "")
+    )
+    if "," in cleaned and "." in cleaned:
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+    elif "," in cleaned:
+        cleaned = cleaned.replace(",", ".")
+    elif cleaned.count(".") > 1:
+        cleaned = cleaned.replace(".", "")
+    cleaned = "".join(ch for ch in cleaned if ch.isdigit() or ch in ".-")
+    try:
+        return float(cleaned) if cleaned else default
+    except Exception:
+        return default
+
+
+def _as_dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _merge_financial_payload(company: Company, payload: dict) -> dict:
+    current = _financial_payload(company)
+    incoming = payload or {}
+
+    summary = {
+        **_as_dict(current.get("summary")),
+        **_as_dict(incoming.get("summary")),
+    }
+    for key in [
+        "assets", "liabilities", "revenue", "grossProfit", "netProfit",
+        "equity", "debt", "totalDebt", "totalReceivable", "cashFlow",
+    ]:
+        if key in summary:
+            summary[key] = _money_number(summary.get(key))
+
+    history = incoming.get("history", current.get("history") or "")
+    term = incoming.get("term", current.get("term") or "")
+    payment_term = incoming.get("paymentTerm", current.get("paymentTerm") or "")
+    trade_limit = _money_number(incoming.get("tradeLimit", current.get("tradeLimit")))
+
+    banks = incoming["banks"] if "banks" in incoming else current.get("banks", [])
+    pending = incoming["pendingCollections"] if "pendingCollections" in incoming else current.get("pendingCollections", [])
+    paid = incoming["paidCollections"] if "paidCollections" in incoming else current.get("paidCollections", [])
+    cashflow = incoming["cashflow"] if "cashflow" in incoming else current.get("cashflow", {})
+    maturity = incoming["maturity"] if "maturity" in incoming else current.get("maturity", [])
+    projects = incoming["projects"] if "projects" in incoming else current.get("projects", [])
+
+    normalized_banks = []
+    for bank in _as_list(banks):
+        if not isinstance(bank, dict):
+            continue
+        normalized_banks.append({
+            **bank,
+            "balance": _money_number(bank.get("balance")),
+            "creditLimit": _money_number(bank.get("creditLimit")),
+            "usage": _money_number(bank.get("usage")),
+        })
+
+    def normalize_collections(rows):
+        normalized = []
+        for row in _as_list(rows):
+            if not isinstance(row, dict):
+                continue
+            normalized.append({**row, "amount": _money_number(row.get("amount"))})
+        return normalized
+
+    normalized_maturity = []
+    for row in _as_list(maturity):
+        if not isinstance(row, dict):
+            continue
+        normalized_maturity.append({
+            **row,
+            "debt": _money_number(row.get("debt")),
+            "receivable": _money_number(row.get("receivable")),
+        })
+
+    normalized_projects = []
+    for project in _as_list(projects):
+        if not isinstance(project, dict):
+            continue
+        normalized_projects.append({**project, "amount": _money_number(project.get("amount"))})
+
+    bank_exposure = incoming.get("bankExposure") or [
+        {"bank": b.get("name"), "limit": b.get("creditLimit"), "used": b.get("usage")}
+        for b in normalized_banks
+    ]
+
+    return {
+        **current,
+        **incoming,
+        "history": history,
+        "businessActivities": {
+            **_as_dict(current.get("businessActivities")),
+            **_as_dict(incoming.get("businessActivities")),
+            "history": history,
+            "term": term,
+            "paymentTerm": payment_term,
+            "tradeLimit": trade_limit,
+        },
+        "term": term,
+        "paymentTerm": payment_term,
+        "tradeLimit": trade_limit,
+        "summary": summary,
+        "banks": normalized_banks,
+        "pendingCollections": normalize_collections(pending),
+        "paidCollections": normalize_collections(paid),
+        "cashflow": _as_dict(cashflow),
+        "maturity": normalized_maturity,
+        "projects": normalized_projects,
+        "bankExposure": _as_list(bank_exposure),
+    }
+
+
 @app.get("/api/admin/financial-report/{company_id}")
 def financial_report(company_id: str, db: Session = Depends(get_db), _=Depends(require_role("admin"))):
     company = db.query(Company).filter(Company.id == company_id).first()
     if not company:
         raise HTTPException(status_code=404, detail="Şirket bulunamadı")
+    return _financial_payload(company)
+
+
+@app.put("/api/admin/financial-data/{company_id}")
+def save_financial_data(company_id: str, payload: dict, db: Session = Depends(get_db), current=Depends(require_role("admin"))):
+    company = db.query(Company).filter(Company.id == company_id).first()
+    if not company:
+        raise HTTPException(status_code=404, detail="Åirket bulunamadÄ±")
+
+    merged = _merge_financial_payload(company, payload or {})
+    summary = _as_dict(merged.get("summary"))
+
+    company.financial_summary = {
+        "summary": summary,
+        "monthlyData": merged.get("monthlyData") or [],
+        "bankExposure": merged.get("bankExposure") or [],
+    }
+    company.business_activities = merged.get("businessActivities") or {}
+    company.history = merged.get("history") or ""
+    company.banks = merged.get("banks") or []
+    company.pending_collections = merged.get("pendingCollections") or []
+    company.paid_collections = merged.get("paidCollections") or []
+    company.cashflow = merged.get("cashflow") or {}
+    company.debts_receivables = {
+        "maturity": merged.get("maturity") or [],
+        "totalDebt": summary.get("totalDebt", summary.get("debt", 0)),
+        "totalReceivable": summary.get("totalReceivable", 0),
+    }
+    company.projects = merged.get("projects") or []
+
+    db.commit()
+    db.refresh(company)
+
+    add_log(db, "financial.data_save", current["email"], {
+        "companyId": company_id,
+        "sections": [
+            key for key in [
+                "summary", "banks", "pendingCollections", "paidCollections",
+                "cashflow", "maturity", "projects", "history",
+            ] if key in (payload or {})
+        ],
+    }, "CRUD")
+
     return _financial_payload(company)
 
 
@@ -649,12 +834,25 @@ def financial_status(company_id: str, db: Session = Depends(get_db), _=Depends(r
 @app.get("/api/admin/investments/{company_id}")
 def investments(company_id: str, db: Session = Depends(get_db), _=Depends(require_role("admin"))):
     company = db.query(Company).filter(Company.id == company_id).first()
-    rev = company.actual_turnover if company else 50000000
-    return [
-        {"id": "inv-1", "name": "Makine Parkı Yenileme", "amount": rev * 0.05, "status": "Devam Ediyor", "roi": 18},
-        {"id": "inv-2", "name": "Dijital Dönüşüm", "amount": rev * 0.03, "status": "Planlanan", "roi": 24},
-        {"id": "inv-3", "name": "Depo Genişleme", "amount": rev * 0.04, "status": "Tamamlandı", "roi": 15},
-    ]
+    rev = float(company.actual_turnover) if company and company.actual_turnover else 50000000
+    health_score = 86 if rev >= 10000000 else 76 if rev >= 5000000 else 68 if rev >= 1000000 else 58
+    risk_score = max(28, min(88, 100 - health_score + 34))
+    return {
+        "riskScore": risk_score,
+        "healthScore": health_score,
+        "active": [
+            {"name": "Makine Parkı Yenileme", "amount": rev * 0.05, "marketValue": round(rev * 0.058), "returnRate": 16.5, "spark": [42, 46, 49, 53, 58, 64]},
+            {"name": "Dijital Dönüşüm", "amount": rev * 0.03, "marketValue": round(rev * 0.034), "returnRate": 13.3, "spark": [38, 40, 43, 47, 50, 54]},
+            {"name": "Depo Genişleme", "amount": rev * 0.04, "marketValue": round(rev * 0.044), "returnRate": 10.0, "spark": [40, 41, 43, 44, 46, 48]},
+        ],
+        "planned": [
+            {"name": "Yeni Üretim Hattı", "budget": round(rev * 0.06), "expectedReturn": 14, "quarter": "Q2"},
+            {"name": "Bölgesel Büyüme Planı", "budget": round(rev * 0.04), "expectedReturn": 18, "quarter": "Q3"},
+            {"name": "Finansal Otomasyon", "budget": round(rev * 0.025), "expectedReturn": 11, "quarter": "Q4"},
+        ],
+        "sector": {"labels": ["Teknoloji", "Üretim", "Likidite", "Operasyon"], "values": [35, 25, 22, 18]},
+        "geography": {"labels": ["Marmara", "İç Anadolu", "Ege", "Akdeniz"], "values": [42, 24, 19, 15]},
+    }
 
 
 # ===== CONTRACTS & SUBSCRIPTIONS =====
@@ -1003,11 +1201,15 @@ def list_logs(
     if dateTo:
         q = q.filter(Log.created_at <= dateTo)
 
-    rows = q.order_by(Log.created_at.desc()).limit(200).all()
-
     if search:
-        kw = search.lower()
-        rows = [r for r in rows if kw in (r.action + r.user + str(r.detail or "")).lower()]
+        kw = f"%{search}%"
+        q = q.filter(or_(
+            Log.action.ilike(kw),
+            Log.user.ilike(kw),
+            cast(Log.detail, String).ilike(kw),
+        ))
+
+    rows = q.order_by(Log.created_at.desc()).limit(200).all()
 
     return [{"id": r.id, "action": r.action, "type": r.type, "status": r.status,
              "detail": r.detail, "user": r.user, "createdAt": r.created_at} for r in rows]
@@ -1180,6 +1382,12 @@ def get_pptx(company_id: str, db: Session = Depends(get_db), current=Depends(req
 def analyze_legacy(payload: dict):
     return {"status": "success", "analysis": services.get_ai_analysis(payload)}
 
+
+# Frontend static dosyalarını sun — API rotaları önce tanımlandığından /api/... istekleri
+# backend'e gider, kalan her şey frontend klasöründen dosya olarak servis edilir.
+_frontend_dir = Path(__file__).parent.parent / "frontend"
+if _frontend_dir.exists():
+    app.mount("/", StaticFiles(directory=str(_frontend_dir), html=True), name="frontend")
 
 if __name__ == "__main__":
     import uvicorn

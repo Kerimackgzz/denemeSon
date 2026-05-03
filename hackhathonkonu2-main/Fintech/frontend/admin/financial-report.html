@@ -5,15 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin | Finansal Rapor</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
 </head>
+
 <body data-requires-role="admin">
   <div id="adminPage"></div>
 
@@ -21,103 +41,254 @@
     <section class="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
       <form id="financialForm" class="grid gap-4">
         <div class="surface p-4">
-          <div class="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-            <div data-field>
-              <label class="field-label" for="companyId">Firma</label>
-              <select class="select" id="companyId" name="companyId"></select>
-            </div>
-            <label class="flex min-h-[44px] items-center gap-3 rounded-xl bg-bg-main px-4 font-black text-text-dark">
-              <input id="consolidated" type="checkbox" class="h-4 w-4">
-              Konsolide Görünüme Geç
-            </label>
-          </div>
+         <div class="grid gap-3">
+  <div data-field>
+    <label class="field-label" for="companyId" id="companyLabel">Firma</label>
+    <select class="select" id="companyId" name="companyId"></select>
+  </div>
+</div>
+
+          
         </div>
 
         <details class="accordion" open>
-          <summary>Mali Veriler</summary>
+          <summary id="financialDataSummary">Mali Veriler</summary>
+
           <div class="accordion-body grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <div data-field><label class="field-label">Aktif toplamı</label><input class="input" name="assets" type="number"></div>
-            <div data-field><label class="field-label">Pasif toplamı</label><input class="input" name="liabilities" type="number"></div>
-            <div data-field><label class="field-label">Hasılat</label><input class="input" name="revenue" type="number"></div>
-            <div data-field><label class="field-label">Brüt kâr</label><input class="input" name="grossProfit" type="number"></div>
-            <div data-field><label class="field-label">Net kâr</label><input class="input" name="netProfit" type="number"></div>
-            <div data-field><label class="field-label">Özkaynak</label><input class="input" name="equity" type="number"></div>
-            <div data-field><label class="field-label">Yabancı kaynak</label><input class="input" name="debt" type="number"></div>
+            <div data-field>
+              <label class="field-label" id="assetsLabel">Aktif toplamı</label>
+              <input class="input" name="assets" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="liabilitiesLabel">Pasif toplamı</label>
+              <input class="input" name="liabilities" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="revenueLabel">Hasılat</label>
+              <input class="input" name="revenue" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="grossProfitLabel">Brüt kâr</label>
+              <input class="input" name="grossProfit" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="netProfitLabel">Net kâr</label>
+              <input class="input" name="netProfit" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="equityLabel">Özkaynak</label>
+              <input class="input" name="equity" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="debtLabel">Yabancı kaynak</label>
+              <input class="input" name="debt" type="number">
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button class="btn btn-primary" id="maliKaydetBtn" type="button">
+              <i data-lucide="save" class="h-4 w-4"></i>
+              <span id="maliKaydetBtnText">Tüm Finansal Verileri Kaydet</span>
+            </button>
           </div>
         </details>
 
         <details class="accordion" open>
-          <summary>Faaliyet Alanı ve Tarihçe</summary>
+          <summary id="historySummary">Faaliyet Alanı ve Tarihçe</summary>
+
           <div class="accordion-body" data-field>
-            <textarea class="textarea" name="history">Şirket, ihracat odaklı büyüyen bir müşteri portföyüne ve dönemsel üretim kapasitesi yatırımlarına sahiptir.</textarea>
+            <textarea class="textarea" name="history" id="historyText">Şirket, ihracat odaklı büyüyen bir müşteri portföyüne ve dönemsel üretim kapasitesi yatırımlarına sahiptir.</textarea>
           </div>
         </details>
 
         <details class="accordion">
-          <summary>Alış-Satış Koşulları</summary>
+          <summary id="salesTermsSummary">Alış-Satış Koşulları</summary>
+
           <div class="accordion-body grid gap-4 md:grid-cols-3">
-            <div data-field><label class="field-label">Ortalama vade</label><input class="input" name="term" value="45 gün"></div>
-            <div data-field><label class="field-label">Ödeme koşulu</label><input class="input" name="paymentTerm" value="30% peşin, 70% teslim sonrası"></div>
-            <div data-field><label class="field-label">Ticari kredi limiti</label><input class="input" name="tradeLimit" type="number" value="8500000"></div>
+            <div data-field>
+              <label class="field-label" id="termLabel">Ortalama vade</label>
+              <input class="input" name="term" id="termInput" value="45 gün">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="paymentTermLabel">Ödeme koşulu</label>
+              <input class="input" name="paymentTerm" id="paymentTermInput" value="30% peşin, 70% teslim sonrası">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="tradeLimitLabel">Ticari kredi limiti</label>
+              <input class="input" name="tradeLimit" type="number" value="8500000">
+            </div>
           </div>
         </details>
 
         <details class="accordion" open>
-          <summary>Bankalar ve Banka Verileri</summary>
-          <div class="accordion-body table-wrap">
-            <table class="data-table" id="banksTable"></table>
+          <summary id="banksSummary">Bankalar ve Banka Verileri</summary>
+
+          <div class="accordion-body">
+            <div class="mb-4 flex justify-end">
+              <button class="btn btn-secondary page-export-btn" id="exportBanks" type="button">
+                <i data-lucide="download" class="h-5 w-5"></i>
+                <span id="exportBanksText">Dışa Aktar</span>
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="banksTable"></table>
+            </div>
           </div>
         </details>
 
         <details class="accordion">
-          <summary>Bekleyen ve Yapılan Tahsilat</summary>
+          <summary id="collectionsSummary">Bekleyen ve Yapılan Tahsilat</summary>
+
           <div class="accordion-body grid gap-4 xl:grid-cols-2">
-            <div><h3 class="mb-3 font-black text-text-dark">Bekleyen Tahsilat</h3><div class="table-wrap"><table class="data-table" id="pendingCollections"></table></div></div>
-            <div><h3 class="mb-3 font-black text-text-dark">Yapılan Tahsilat</h3><div class="table-wrap"><table class="data-table" id="paidCollections"></table></div></div>
+            <div>
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="font-black text-text-dark" id="pendingCollectionsTitle">Bekleyen Tahsilat</h3>
+
+                <button class="btn btn-secondary page-export-btn" id="exportPending" type="button">
+                  <i data-lucide="download" class="h-5 w-5"></i>
+                  <span id="exportPendingText">Dışa Aktar</span>
+                </button>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table" id="pendingCollections"></table>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="font-black text-text-dark" id="paidCollectionsTitle">Yapılan Tahsilat</h3>
+
+                <button class="btn btn-secondary page-export-btn" id="exportPaid" type="button">
+                  <i data-lucide="download" class="h-5 w-5"></i>
+                  <span id="exportPaidText">Dışa Aktar</span>
+                </button>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table" id="paidCollections"></table>
+              </div>
+            </div>
           </div>
         </details>
 
         <details class="accordion">
-          <summary>Nakit Akış Tablosu</summary>
-          <div class="accordion-body"><div class="h-72"><canvas id="cashflowChart"></canvas></div></div>
+          <summary id="cashFlowSummary">Nakit Akış Tablosu</summary>
+
+          <div class="accordion-body">
+            <div class="h-72">
+              <canvas id="cashflowChart"></canvas>
+            </div>
+          </div>
         </details>
 
         <details class="accordion">
-          <summary>Borç / Alacak Özeti</summary>
+          <summary id="debtReceivableSummary">Borç / Alacak Özeti</summary>
+
           <div class="accordion-body grid gap-4 md:grid-cols-2">
-            <div data-field><label class="field-label">Toplam borç</label><input class="input" name="totalDebt" type="number"></div>
-            <div data-field><label class="field-label">Toplam alacak</label><input class="input" name="totalReceivable" type="number"></div>
-            <div class="md:col-span-2 table-wrap"><table class="data-table" id="maturityTable"></table></div>
+            <div data-field>
+              <label class="field-label" id="totalDebtLabel">Toplam borç</label>
+              <input class="input" name="totalDebt" type="number">
+            </div>
+
+            <div data-field>
+              <label class="field-label" id="totalReceivableLabel">Toplam alacak</label>
+              <input class="input" name="totalReceivable" type="number">
+            </div>
+
+            <div class="md:col-span-2">
+              <div class="mb-4 flex justify-end">
+                <button class="btn btn-secondary page-export-btn" id="exportMaturity" type="button">
+                  <i data-lucide="download" class="h-5 w-5"></i>
+                  <span id="exportMaturityText">Dışa Aktar</span>
+                </button>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table" id="maturityTable"></table>
+              </div>
+            </div>
           </div>
         </details>
 
         <details class="accordion" open>
-          <summary>Devam Eden ve Biten İşler</summary>
-          <div class="accordion-body table-wrap"><table class="data-table" id="projectTable"></table></div>
+          <summary id="projectsSummary">Devam Eden ve Biten İşler</summary>
+
+          <div class="accordion-body">
+            <div class="mb-4 flex justify-end">
+              <button class="btn btn-secondary page-export-btn" id="exportProjects" type="button">
+                <i data-lucide="download" class="h-5 w-5"></i>
+                <span id="exportProjectsText">Dışa Aktar</span>
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="projectTable"></table>
+            </div>
+          </div>
         </details>
       </form>
 
       <aside class="analysis-panel">
         <section class="surface p-5">
           <div class="rounded-2xl bg-bg-main p-4">
-            <p class="text-sm font-black text-primary-dark">AI Analiz Paneli</p>
-            <h2 class="mt-2 text-xl font-black text-text-dark">Belge yükle veya verileri girip analizi başlat</h2>
-            <p class="mt-2 text-sm font-medium text-text-secondary">OCR ile doldurulan ve manuel girilen tüm veriler analiz isteğine dahil edilir.</p>
+            <p class="text-sm font-black text-primary-dark" id="aiPanelTitle">AI Analiz Paneli</p>
+
+            <h2 class="mt-2 text-xl font-black text-text-dark" id="aiPanelHeadline">
+              Belge yükle veya verileri girip analizi başlat
+            </h2>
+
+            <p class="mt-2 text-sm font-medium text-text-secondary" id="aiPanelText">
+              OCR ile doldurulan ve manuel girilen tüm veriler analiz isteğine dahil edilir.
+            </p>
           </div>
+
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <button class="btn btn-secondary w-full" id="mockUpload" type="button"><i data-lucide="upload-cloud" class="h-5 w-5"></i> Belge Yükle</button><input id="financialReportFile" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png">
-            <button class="btn btn-primary w-full" id="analyzeBtn" type="button"><i data-lucide="sparkles" class="h-5 w-5"></i> AI Finansal Analiz Üret</button>
+            <button class="btn btn-secondary w-full" id="mockUpload" type="button">
+              <i data-lucide="upload-cloud" class="h-5 w-5"></i>
+              <span id="uploadButtonText">Belge Yükle</span>
+            </button>
+
+            <input id="financialReportFile" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png">
+
+            <button class="btn btn-primary w-full" id="analyzeBtn" type="button">
+              <i data-lucide="sparkles" class="h-5 w-5"></i>
+              <span id="analyzeButtonText">AI Finansal Analiz Üret</span>
+            </button>
           </div>
+
           <div id="analysisLoading" class="mt-5 hidden">
             <div class="skeleton mb-3 h-7"></div>
             <div class="skeleton mb-3 h-20"></div>
             <div class="skeleton h-32"></div>
-            <p class="mt-4 flex items-center gap-3 font-black text-primary-dark"><span class="spinner"></span> AI raporunuzu hazırlıyor...</p>
+
+            <p class="mt-4 flex items-center gap-3 font-black text-primary-dark">
+              <span class="spinner"></span>
+              <span id="analysisLoadingText">AI raporunuzu hazırlıyor...</span>
+            </p>
           </div>
+
           <div id="analysisResult" class="markdown-report mt-5"></div>
+
           <div class="mt-5 flex flex-wrap gap-2">
-            <button class="btn btn-secondary" id="pdfBtn" type="button"><i data-lucide="file-down" class="h-5 w-5"></i> PDF Olarak İndir</button>
-            <button class="btn btn-secondary" id="shareBtn" type="button"><i data-lucide="share-2" class="h-5 w-5"></i> Paylaş</button>
+            <button class="btn btn-secondary" id="pdfBtn" type="button">
+              <i data-lucide="file-down" class="h-5 w-5"></i>
+              <span id="pdfButtonText">PDF Olarak İndir</span>
+            </button>
+
+            <button class="btn btn-secondary" id="shareBtn" type="button">
+              <i data-lucide="share-2" class="h-5 w-5"></i>
+              <span id="shareButtonText">Paylaş</span>
+            </button>
           </div>
         </section>
       </aside>
@@ -134,30 +305,297 @@
   <script src="../js/charts.js"></script>
   <script src="../js/ai-analysis.js"></script>
   <script src="../js/ocr-upload.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/theme-toggle.js"></script>
   <script src="../js/admin-layout.js"></script>
+
   <script>
-    AdminLayout.render({
-      active: "financial-report.html",
-      title: "Finansal Rapor",
-      subtitle: "Kapsamlı veri girişi, OCR destekli düzenleme ve AI analiz",
-      actions: '<a class="btn btn-secondary" href="company-detail.html"><i data-lucide="building-2" class="h-5 w-5"></i> Firma Detay</a>',
-      content: document.querySelector("#pageTemplate").innerHTML
-    });
+    let currentReportData = null;
+    let cashflowChartInstance = null;
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function L(tr, en) {
+      return isEnglish() ? en : tr;
+    }
+
+    function pageTitle() {
+      return L("Finansal Rapor", "Financial Report");
+    }
+
+    function pageSubtitle() {
+      return L(
+        "Kapsamlı veri girişi, OCR destekli düzenleme ve AI analiz",
+        "Comprehensive data entry, OCR-assisted editing and AI analysis"
+      );
+    }
+
+    function pageActionText() {
+      return L("Firma Detay", "Company Detail");
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "financial-report.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        actions: `
+          <a class="btn btn-secondary" href="company-detail.html">
+            <i data-lucide="building-2" class="h-5 w-5"></i>
+            <span id="companyDetailActionText">${pageActionText()}</span>
+          </a>
+        `,
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
 
     const companySelect = document.querySelector("#companyId");
 
-    async function loadCompanies() {
-      let companies;
-      try {
-        const data = await Api.companies();
-        companies = data.rows || [];
-      } catch {
-        companies = MockData.companies;
+    function setText(id, tr, en) {
+      const node = document.querySelector(`#${id}`);
+      if (node) node.textContent = L(tr, en);
+    }
+
+    function removeDuplicateExportButtons() {
+      const keepIds = [
+        "exportBanks",
+        "exportPending",
+        "exportPaid",
+        "exportMaturity",
+        "exportProjects"
+      ];
+
+      const seenKeepIds = new Set();
+
+      document.querySelectorAll("button, a").forEach((button) => {
+        const text = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (keepIds.includes(button.id)) {
+          if (seenKeepIds.has(button.id)) {
+            button.remove();
+            return;
+          }
+
+          seenKeepIds.add(button.id);
+          return;
+        }
+
+        const looksLikeExport =
+          text === "Dışa Aktar" ||
+          text === "Export" ||
+          text === "common.export" ||
+          text.includes("Dışa Aktar") ||
+          text.includes("Export");
+
+        if (looksLikeExport && !button.classList.contains("page-export-btn")) {
+          button.remove();
+        }
+      });
+    }
+
+    function applyStaticTexts() {
+      document.title = `Admin | ${pageTitle()}`;
+
+      setText("companyDetailActionText", "Firma Detay", "Company Detail");
+      setText("companyLabel", "Firma", "Company");
+      setText("financialDataSummary", "Mali Veriler", "Financial Data");
+      setText("assetsLabel", "Aktif toplamı", "Total Assets");
+      setText("liabilitiesLabel", "Pasif toplamı", "Total Liabilities");
+      setText("revenueLabel", "Hasılat", "Revenue");
+      setText("grossProfitLabel", "Brüt kâr", "Gross Profit");
+      setText("netProfitLabel", "Net kâr", "Net Profit");
+      setText("equityLabel", "Özkaynak", "Equity");
+      setText("debtLabel", "Yabancı kaynak", "External Liabilities");
+      setText("maliKaydetBtnText", "Tüm Finansal Verileri Kaydet", "Save All Financial Data");
+
+      setText("historySummary", "Faaliyet Alanı ve Tarihçe", "Business Activity and Background");
+      setText("salesTermsSummary", "Alış-Satış Koşulları", "Purchase and Sales Terms");
+      setText("termLabel", "Ortalama vade", "Average Term");
+      setText("paymentTermLabel", "Ödeme koşulu", "Payment Term");
+      setText("tradeLimitLabel", "Ticari kredi limiti", "Trade Credit Limit");
+
+      setText("banksSummary", "Bankalar ve Banka Verileri", "Banks and Bank Data");
+      setText("collectionsSummary", "Bekleyen ve Yapılan Tahsilat", "Pending and Completed Collections");
+      setText("pendingCollectionsTitle", "Bekleyen Tahsilat", "Pending Collections");
+      setText("paidCollectionsTitle", "Yapılan Tahsilat", "Completed Collections");
+      setText("cashFlowSummary", "Nakit Akış Tablosu", "Cash Flow Table");
+      setText("debtReceivableSummary", "Borç / Alacak Özeti", "Debt / Receivable Summary");
+      setText("totalDebtLabel", "Toplam borç", "Total Debt");
+      setText("totalReceivableLabel", "Toplam alacak", "Total Receivable");
+      setText("projectsSummary", "Devam Eden ve Biten İşler", "Ongoing and Completed Projects");
+
+      setText("aiPanelTitle", "AI Analiz Paneli", "AI Analysis Panel");
+      setText("aiPanelHeadline", "Belge yükle veya verileri girip analizi başlat", "Upload a document or enter data to start the analysis");
+      setText("aiPanelText", "OCR ile doldurulan ve manuel girilen tüm veriler analiz isteğine dahil edilir.", "All OCR-filled and manually entered data are included in the analysis request.");
+      setText("uploadButtonText", "Belge Yükle", "Upload Document");
+      setText("analyzeButtonText", "AI Finansal Analiz Üret", "Generate AI Financial Analysis");
+      setText("analysisLoadingText", "AI raporunuzu hazırlıyor...", "Preparing your AI report...");
+      setText("pdfButtonText", "PDF Olarak İndir", "Download as PDF");
+      setText("shareButtonText", "Paylaş", "Share");
+
+      [
+        "exportBanksText",
+        "exportPendingText",
+        "exportPaidText",
+        "exportMaturityText",
+        "exportProjectsText"
+      ].forEach((id) => setText(id, "Dışa Aktar", "Export"));
+
+      const history = document.querySelector("#historyText");
+      if (history && !history.dataset.userEdited) {
+        history.value = L(
+          "Şirket, ihracat odaklı büyüyen bir müşteri portföyüne ve dönemsel üretim kapasitesi yatırımlarına sahiptir.",
+          "The company has an export-oriented growing customer portfolio and periodic production capacity investments."
+        );
       }
-      if (!companies.length) companies = MockData.companies;
-      companySelect.innerHTML = companies.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
-      Api.financialReport(companySelect.value).then(renderData);
+
+      const term = document.querySelector("#termInput");
+      if (term && !term.dataset.userEdited) {
+        term.value = L("45 gün", "45 days");
+      }
+
+      const paymentTerm = document.querySelector("#paymentTermInput");
+      if (paymentTerm && !paymentTerm.dataset.userEdited) {
+        paymentTerm.value = L("30% peşin, 70% teslim sonrası", "30% upfront, 70% after delivery");
+      }
+
+      translateAnyAddRowButtons();
+      removeDuplicateExportButtons();
+      lucide.createIcons();
+
+      setTimeout(() => {
+        removeDuplicateExportButtons();
+        translateAnyAddRowButtons();
+        lucide.createIcons();
+      }, 0);
+    }
+
+    function translateAnyAddRowButtons() {
+      document.querySelectorAll("[data-editable-add]").forEach((button) => {
+        button.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> ${L("Satır Ekle", "Add Row")}`;
+      });
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatCurrency(value) {
+      try {
+        return Utils.formatCurrency(Number(value || 0));
+      } catch {
+        return new Intl.NumberFormat("tr-TR", {
+          style: "currency",
+          currency: "TRY",
+          maximumFractionDigits: 0
+        }).format(Number(value || 0));
+      }
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch {
+        return Utils.formatDate(value);
+      }
+    }
+
+    function translateStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "riskli" || raw === "risky") return L("Riskli", "Risky");
+      if (raw === "bekliyor" || raw === "pending") return L("Bekliyor", "Pending");
+      if (raw === "ödendi" || raw === "odendi" || raw === "paid") return L("Ödendi", "Paid");
+      if (raw === "devam" || raw === "ongoing") return L("Devam", "Ongoing");
+      if (raw === "bitti" || raw === "completed" || raw === "done") return L("Bitti", "Completed");
+
+      return status || "-";
+    }
+
+    function statusBadge(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "riskli" || raw === "risky") return "badge-danger";
+      if (raw === "ödendi" || raw === "odendi" || raw === "paid" || raw === "bitti" || raw === "completed" || raw === "done") return "badge-success";
+      if (raw === "devam" || raw === "ongoing") return "badge-info";
+
+      return "badge-warning";
+    }
+
+    function translateMaturity(label) {
+      if (!isEnglish()) return label;
+
+      return String(label || "")
+        .replace("90+ gün", "90+ days")
+        .replace("gün", "days");
+    }
+
+    function translateProjectName(name) {
+      const raw = String(name || "");
+
+      if (!isEnglish()) return raw;
+
+      const map = {
+        "ERP dönüşüm": "ERP transformation",
+        "ERP dönüşüm dar": "ERP transformation",
+        "İhracat finansman": "Export financing",
+        "İhracat finansmanı": "Export financing",
+        "Kredi limit optimizasyonu": "Credit limit optimization",
+        "Kredi limit optimi": "Credit limit optimization",
+        "Nakit akış modeli": "Cash flow model"
+      };
+
+      return map[raw] || raw;
+    }
+
+    function translateMonthLabel(label) {
+      if (!isEnglish()) return label;
+
+      const map = {
+        "Oca": "Jan",
+        "Şub": "Feb",
+        "Mar": "Mar",
+        "Nis": "Apr",
+        "May": "May",
+        "Haz": "Jun",
+        "Tem": "Jul",
+        "Ağu": "Aug",
+        "Eyl": "Sep",
+        "Eki": "Oct",
+        "Kas": "Nov",
+        "Ara": "Dec"
+      };
+
+      return map[label] || label;
     }
 
     function moneyInput(name, value) {
@@ -165,14 +603,260 @@
       if (input) input.value = value;
     }
 
+    function financialStorageKey(companyId = companySelect?.value) {
+      return `mock-financial-data-${companyId || "default"}`;
+    }
+
+    function isValidStoredFinancialData(data) {
+      return Boolean(data && data.__financialReportSystem === "single-source-v2");
+    }
+
+    function selectedCompany() {
+      const id = companySelect?.value;
+      return MockData.companies.find((company) => String(company.id) === String(id)) || MockData.companies[0] || {};
+    }
+
+    function parseMoney(value) {
+      const cleaned = String(value || "")
+        .replace(/[^0-9,.-]/g, "")
+        .replace(/\./g, "")
+        .replace(",", ".");
+
+      const number = Number(cleaned);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function readInputValue(selector) {
+      return document.querySelector(selector)?.value || "";
+    }
+
+    function readTableRows(tableId) {
+      const table = document.querySelector(tableId);
+      if (!table) return [];
+
+      return Array.from(table.querySelectorAll("tbody tr")).map((tr) => {
+        return Array.from(tr.querySelectorAll("td"))
+          .filter((td) => !td.dataset.actionCell)
+          .map((td) => td.querySelector("input")?.value ?? td.textContent.trim());
+      });
+    }
+
+    function readCurrentFinancialPayload() {
+      const form = document.querySelector("#financialForm");
+
+      const summary = {
+        assets: Number(form.elements.assets?.value || 0),
+        liabilities: Number(form.elements.liabilities?.value || 0),
+        revenue: Number(form.elements.revenue?.value || 0),
+        grossProfit: Number(form.elements.grossProfit?.value || 0),
+        netProfit: Number(form.elements.netProfit?.value || 0),
+        equity: Number(form.elements.equity?.value || 0),
+        debt: Number(form.elements.debt?.value || 0),
+        totalDebt: Number(form.elements.totalDebt?.value || 0),
+        totalReceivable: Number(form.elements.totalReceivable?.value || 0)
+      };
+
+      const banks = readTableRows("#banksTable").map((row) => ({
+        name: row[0] || "",
+        accountNo: row[1] || "",
+        balance: parseMoney(row[2]),
+        creditLimit: parseMoney(row[3]),
+        usage: parseMoney(row[4])
+      }));
+
+      const pendingCollections = readTableRows("#pendingCollections").map((row) => ({
+        date: row[0] || "",
+        customer: row[1] || "",
+        amount: parseMoney(row[2]),
+        due: row[3] || "",
+        status: row[4] || "Bekliyor"
+      }));
+
+      const paidCollections = readTableRows("#paidCollections").map((row) => ({
+        date: row[0] || "",
+        customer: row[1] || "",
+        amount: parseMoney(row[2]),
+        due: row[3] || "",
+        status: row[4] || "Ödendi"
+      }));
+
+      const maturity = readTableRows("#maturityTable").map((row) => ({
+        label: row[0] || "",
+        debt: parseMoney(row[1]),
+        receivable: parseMoney(row[2])
+      }));
+
+      const projects = readTableRows("#projectTable").map((row) => ({
+        name: row[0] || "",
+        status: row[1] || "Devam",
+        amount: parseMoney(row[2]),
+        start: row[3] || "",
+        end: row[4] || ""
+      }));
+
+      return {
+        ...(currentReportData || {}),
+        summary,
+        banks,
+        pendingCollections,
+        paidCollections,
+        maturity,
+        projects,
+        cashflow: currentReportData?.cashflow || MockData.financial.cashflow,
+        history: readInputValue("[name='history']"),
+        term: readInputValue("[name='term']"),
+        paymentTerm: readInputValue("[name='paymentTerm']"),
+        tradeLimit: readInputValue("[name='tradeLimit']")
+      };
+    }
+
+    function createDemoFinancialData(company) {
+      const turnover = Number(company?.actualTurnover || company?.estimatedTurnover || 25000000);
+      const contractValue = Number(company?.contractValue || turnover * 0.08);
+      const base = Math.max(turnover / 93500000, 0.2);
+      const companyName = company?.name || "Seçili Firma";
+
+      return {
+        ...MockData.financial,
+        summary: {
+          assets: Math.round(turnover * 1.58),
+          liabilities: Math.round(turnover * 1.58),
+          revenue: Math.round(turnover),
+          grossProfit: Math.round(turnover * 0.26),
+          netProfit: Math.round(turnover * 0.12),
+          equity: Math.round(turnover * 0.68),
+          debt: Math.round(turnover * 0.9),
+          totalDebt: Math.round(turnover * 0.064),
+          totalReceivable: Math.round(turnover * 0.061)
+        },
+        banks: MockData.financial.banks.map((bank, index) => ({
+          ...bank,
+          name: `${companyName} - ${bank.name}`,
+          balance: Math.round(bank.balance * base * (1 + index * 0.06)),
+          creditLimit: Math.round(bank.creditLimit * base * (1 + index * 0.06)),
+          usage: Math.round(bank.usage * base * (1 + index * 0.06))
+        })),
+        pendingCollections: MockData.financial.pendingCollections.map((row, index) => ({
+          ...row,
+          customer: `${companyName} Müşteri ${index + 1}`,
+          invoiceNo: `FTR-${company?.id || "CMP"}-${index + 1}`,
+          amount: Math.round(row.amount * base)
+        })),
+        paidCollections: MockData.financial.paidCollections.map((row, index) => ({
+          ...row,
+          customer: `${companyName} Tahsilat ${index + 1}`,
+          amount: Math.round(row.amount * base)
+        })),
+        maturity: MockData.financial.maturity.map((row) => ({
+          ...row,
+          debt: Math.round(row.debt * base),
+          receivable: Math.round(row.receivable * base)
+        })),
+        projects: MockData.financial.projects.map((project, index) => ({
+          ...project,
+          name: `${companyName} - ${project.name}`,
+          amount: Math.round(project.amount * base + contractValue * 0.05 * (index + 1))
+        })),
+        cashflow: {
+          labels: MockData.financial.cashflow.labels,
+          inflow: MockData.financial.cashflow.inflow.map((value) => Number((value * base).toFixed(2))),
+          outflow: MockData.financial.cashflow.outflow.map((value) => Number((value * base * 0.92).toFixed(2)))
+        },
+        history: `${companyName} için firma bazlı finansal rapor verileri görüntülenmektedir.`,
+        term: "45 gün",
+        paymentTerm: "30% peşin, 70% teslim sonrası",
+        tradeLimit: Math.round(turnover * 0.09)
+      };
+    }
+
+    function readStoredFinancialData(companyId) {
+      try {
+        const saved = localStorage.getItem(financialStorageKey(companyId));
+        const parsed = saved ? JSON.parse(saved) : null;
+        return isValidStoredFinancialData(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function loadFinancialReport(companyId) {
+      const company = MockData.companies.find((item) => String(item.id) === String(companyId)) || selectedCompany();
+      const demoData = createDemoFinancialData(company);
+      const stored = readStoredFinancialData(companyId);
+
+      if (stored) {
+        renderData({
+          ...demoData,
+          ...stored,
+          summary: {
+            ...demoData.summary,
+            ...(stored.summary || {})
+          }
+        });
+        return;
+      }
+
+      try {
+        const serverData = await Api.financialReport(companyId);
+        renderData({
+          ...demoData,
+          ...(serverData || {}),
+          summary: {
+            ...demoData.summary,
+            ...((serverData || {}).summary || {})
+          }
+        });
+      } catch {
+        renderData(demoData);
+      }
+    }
+
+    async function saveMali() {
+      const payload = {
+        ...readCurrentFinancialPayload(),
+        __financialReportSystem: "single-source-v2",
+        companyId: companySelect.value,
+        companyName: selectedCompany()?.name || "",
+        savedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(financialStorageKey(companySelect.value), JSON.stringify(payload));
+
+      if (Api.saveFinancialData) {
+        await Api.saveFinancialData(companySelect.value, payload);
+      }
+
+      currentReportData = payload;
+
+      window.Toast?.show(L("Tüm finansal veriler kaydedildi.", "All financial data saved."), {
+        type: "success"
+      });
+    }
+
     function renderEditableTable(id, headers, rows, cells) {
-      document.querySelector(id).innerHTML = `<thead><tr>${headers.map((header) => `<th>${header}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${cells(row).map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      document.querySelector(id).innerHTML = `
+        <thead>
+          <tr>${headers.map((header) => `<th>${safeText(header)}</th>`).join("")}</tr>
+        </thead>
+
+        <tbody>
+          ${rows.map((row) => `
+            <tr>${cells(row).map((cell) => `<td>${cell}</td>`).join("")}</tr>
+          `).join("")}
+        </tbody>
+      `;
     }
 
     function tableValues(table) {
-      const headers = Array.from(table.querySelectorAll("thead th")).slice(0, -1).map((th) => th.textContent.trim());
+      const headers = Array.from(table.querySelectorAll("thead th"))
+        .slice(0, -1)
+        .map((th) => th.textContent.trim());
+
       return Array.from(table.querySelectorAll("tbody tr")).map((tr) => {
-        const values = Array.from(tr.querySelectorAll("td")).slice(0, headers.length).map((td) => td.querySelector("input")?.value ?? td.textContent.trim());
+        const values = Array.from(tr.querySelectorAll("td"))
+          .slice(0, headers.length)
+          .map((td) => td.querySelector("input")?.value ?? td.textContent.trim());
+
         return Object.fromEntries(headers.map((header, index) => [header, values[index] || ""]));
       });
     }
@@ -180,102 +864,493 @@
     function enhanceEditableTable(id, storageKey) {
       const table = document.querySelector(id);
       if (!table) return;
-      table.closest(".table-wrap")?.nextElementSibling?.matches?.("[data-editable-add]") && table.closest(".table-wrap").nextElementSibling.remove();
+
+      const wrap = table.closest(".table-wrap");
+
+      wrap?.parentElement
+        ?.querySelectorAll(`[data-editable-controls="${id}"]`)
+        .forEach((controls) => controls.remove());
+
       table.dataset.editable = "true";
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (saved?.length) {
-        const headers = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
-        table.querySelector("tbody").innerHTML = saved.map((row) => `<tr>${headers.map((header) => `<td>${row[header] || ""}</td>`).join("")}</tr>`).join("");
-      }
+
       const headerRow = table.querySelector("thead tr");
-      if (!headerRow.querySelector("[data-action-head]")) headerRow.insertAdjacentHTML("beforeend", `<th data-action-head>Aksiyon</th>`);
-      const save = () => localStorage.setItem(storageKey, JSON.stringify(tableValues(table)));
+
+      if (!headerRow.querySelector("[data-action-head]")) {
+        headerRow.insertAdjacentHTML("beforeend", `<th data-action-head>${L("Aksiyon", "Action")}</th>`);
+      } else {
+        headerRow.querySelector("[data-action-head]").textContent = L("Aksiyon", "Action");
+      }
+
+      const save = () => {
+        if (storageKey) {
+          localStorage.setItem(storageKey, JSON.stringify(tableValues(table)));
+        }
+      };
+
       const makeRowEditable = (tr) => {
-        const dataCells = Array.from(tr.children).slice(0, -1);
+        const existingAction = tr.querySelector("[data-action-cell]");
+        if (existingAction) existingAction.remove();
+
+        const dataCells = Array.from(tr.children);
+
         dataCells.forEach((td) => {
           if (td.querySelector("input")) return;
+
           const text = td.textContent.trim();
-          td.innerHTML = `<input class="input min-w-[140px]" value="${text.replaceAll('"', "&quot;")}">`;
+
+          td.innerHTML = `
+            <input class="input min-w-[140px]" value="${safeText(text)}">
+          `;
+
           td.querySelector("input").addEventListener("input", save);
         });
-        const actionCell = tr.lastElementChild?.matches("[data-action-cell]") ? tr.lastElementChild : document.createElement("td");
+
+        const actionCell = document.createElement("td");
         actionCell.dataset.actionCell = "";
-        actionCell.innerHTML = `<button class="btn btn-danger icon-btn" type="button" title="Sil"><i data-lucide="trash-2"></i></button>`;
-        if (!actionCell.parentElement) tr.appendChild(actionCell);
-        actionCell.querySelector("button").onclick = () => { tr.remove(); save(); };
+
+        actionCell.innerHTML = `
+          <button class="btn btn-danger icon-btn" type="button" title="${L("Sil", "Delete")}">
+            <i data-lucide="trash-2"></i>
+          </button>
+        `;
+
+        tr.appendChild(actionCell);
+
+        actionCell.querySelector("button").onclick = () => {
+          tr.remove();
+          save();
+        };
       };
-      table.querySelectorAll("tbody tr").forEach((tr) => {
-        tr.insertAdjacentHTML("beforeend", `<td data-action-cell></td>`);
-        makeRowEditable(tr);
-      });
+
+      // Merkezi finansal kayıt sistemi kullanılır; storageKey verilirse tablo bazlı kayıt da desteklenir.
+      const savedJson = storageKey ? localStorage.getItem(storageKey) : null;
+      if (savedJson) {
+        try {
+          const savedRows = JSON.parse(savedJson);
+          if (Array.isArray(savedRows) && savedRows.length > 0) {
+            const colHeaders = Array.from(table.querySelectorAll("thead th"))
+              .map((th) => th.textContent.trim())
+              .filter((h) => h !== "Aksiyon" && h !== "Action");
+            const tbody = table.querySelector("tbody");
+            tbody.innerHTML = "";
+            savedRows.forEach((row) => {
+              const tr = document.createElement("tr");
+              tr.innerHTML = colHeaders.map(() => "<td></td>").join("");
+              tbody.appendChild(tr);
+              makeRowEditable(tr);
+              const inputs = tr.querySelectorAll("td input");
+              colHeaders.forEach((h, i) => {
+                if (inputs[i]) inputs[i].value = row[h] || "";
+              });
+            });
+          } else {
+            table.querySelectorAll("tbody tr").forEach(makeRowEditable);
+          }
+        } catch (e) {
+          table.querySelectorAll("tbody tr").forEach(makeRowEditable);
+        }
+      } else {
+        table.querySelectorAll("tbody tr").forEach(makeRowEditable);
+      }
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "flex flex-wrap gap-2 mt-3";
+      btnRow.dataset.editableControls = id;
+
       const addButton = document.createElement("button");
-      addButton.className = "btn btn-secondary mt-3";
+      addButton.className = "btn btn-secondary";
       addButton.dataset.editableAdd = "";
       addButton.type = "button";
-      addButton.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> Satır Ekle`;
+      addButton.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> ${L("Satır Ekle", "Add Row")}`;
+
       addButton.onclick = () => {
         const colCount = table.querySelectorAll("thead th").length - 1;
         const tr = document.createElement("tr");
-        tr.innerHTML = `${Array.from({ length: colCount }, () => "<td></td>").join("")}<td data-action-cell></td>`;
+
+        tr.innerHTML = `${Array.from({ length: colCount }, () => "<td></td>").join("")}`;
+
         table.querySelector("tbody").appendChild(tr);
         makeRowEditable(tr);
         save();
         lucide.createIcons();
       };
-      table.closest(".table-wrap")?.insertAdjacentElement("afterend", addButton);
+
+      const saveButton = document.createElement("button");
+      saveButton.className = "btn btn-primary";
+      saveButton.type = "button";
+      saveButton.innerHTML = `<i data-lucide="save" class="h-4 w-4"></i> ${L("Kaydet", "Save")}`;
+      saveButton.onclick = async () => {
+        save();
+        await saveMali();
+      };
+
+      btnRow.appendChild(addButton);
+      btnRow.appendChild(saveButton);
+      wrap?.insertAdjacentElement("afterend", btnRow);
+
       save();
     }
 
+    function exportRows(filename, rows) {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        Toast.show(L("Dışa aktarılacak kayıt bulunamadı.", "No records available to export."), {
+          type: "warning",
+          title: L("Boş kayıt", "Empty record")
+        });
+        return;
+      }
+
+      Export.csv(filename, rows);
+    }
+
+    function getChartTextColor() {
+      const dark =
+        document.body.classList.contains("dark") ||
+        document.documentElement.classList.contains("dark") ||
+        document.body.dataset.theme === "dark" ||
+        document.documentElement.dataset.theme === "dark";
+
+      return dark ? "#F8FAFC" : "#1E3A46";
+    }
+
+    function renderCashflowChart(data) {
+      const canvas = document.querySelector("#cashflowChart");
+
+      if (!canvas) return;
+
+      if (cashflowChartInstance) {
+        cashflowChartInstance.destroy();
+        cashflowChartInstance = null;
+      }
+
+      const color = getChartTextColor();
+
+      cashflowChartInstance = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: data.cashflow.labels.map(translateMonthLabel),
+          datasets: [{
+            label: L("Net Nakit Akışı", "Net Cash Flow"),
+            data: data.cashflow.inflow.map((value, index) => {
+              return (value - data.cashflow.outflow[index]) * 1000000;
+            }),
+            tension: 0.35,
+            fill: true,
+            borderWidth: 4,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color,
+                font: { weight: "bold" }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color,
+                font: { weight: "bold" }
+              },
+              grid: { color: "rgba(148, 163, 184, 0.18)" }
+            },
+            y: {
+              ticks: {
+                color,
+                font: { weight: "bold" }
+              },
+              grid: { color: "rgba(148, 163, 184, 0.18)" }
+            }
+          }
+        }
+      });
+    }
+
     function renderData(data) {
-      Object.entries(data.summary).forEach(([key, value]) => moneyInput(key, value));
-      renderEditableTable("#banksTable", ["Banka", "Hesap No", "Bakiye", "Kredi Limiti", "Kullanım"], data.banks, (b) => [b.name, b.accountNo, Utils.formatCurrency(b.balance), Utils.formatCurrency(b.creditLimit), Utils.formatCurrency(b.usage)]);
-      renderEditableTable("#pendingCollections", ["Tarih", "Müşteri", "Tutar", "Vade", "Durum"], data.pendingCollections, (r) => [Utils.formatDate(r.date), r.customer, Utils.formatCurrency(r.amount), Utils.formatDate(r.due), `<span class="badge ${r.status === "Riskli" ? "badge-danger" : "badge-warning"}">${r.status}</span>`]);
-      renderEditableTable("#paidCollections", ["Tarih", "Müşteri", "Tutar", "Vade", "Durum"], data.paidCollections, (r) => [Utils.formatDate(r.date), r.customer, Utils.formatCurrency(r.amount), Utils.formatDate(r.due), `<span class="badge badge-success">${r.status}</span>`]);
-      renderEditableTable("#maturityTable", ["Vade", "Borç", "Alacak"], data.maturity, (r) => [r.label, Utils.formatCurrency(r.debt), Utils.formatCurrency(r.receivable)]);
-      renderEditableTable("#projectTable", ["Proje", "Durum", "Tutar", "Başlangıç", "Bitiş"], data.projects, (p) => [p.name, `<span class="badge ${p.status === "Devam" ? "badge-info" : "badge-success"}">${p.status}</span>`, Utils.formatCurrency(p.amount), Utils.formatDate(p.start), Utils.formatDate(p.end)]);
-      Charts.line(document.querySelector("#cashflowChart"), data.cashflow.labels, data.cashflow.inflow.map((v, i) => (v - data.cashflow.outflow[i]) * 1000000), "Net Nakit Akışı");
-      enhanceEditableTable("#banksTable", "financial-report-banks");
-      enhanceEditableTable("#pendingCollections", "financial-report-pending");
-      enhanceEditableTable("#paidCollections", "financial-report-paid");
-      enhanceEditableTable("#maturityTable", "financial-report-maturity");
-      enhanceEditableTable("#projectTable", "financial-report-projects");
+      currentReportData = data;
+
+      applyStaticTexts();
+
+      Object.entries(data.summary).forEach(([key, value]) => {
+        moneyInput(key, value);
+      });
+
+      const historyField = document.querySelector("[name='history']");
+      const termField = document.querySelector("[name='term']");
+      const paymentTermField = document.querySelector("[name='paymentTerm']");
+      const tradeLimitField = document.querySelector("[name='tradeLimit']");
+
+      if (historyField) {
+        historyField.value = data.history || "";
+        historyField.dataset.userEdited = "true";
+      }
+
+      if (termField) {
+        termField.value = data.term || "";
+        termField.dataset.userEdited = "true";
+      }
+
+      if (paymentTermField) {
+        paymentTermField.value = data.paymentTerm || "";
+        paymentTermField.dataset.userEdited = "true";
+      }
+
+      if (tradeLimitField) {
+        tradeLimitField.value = data.tradeLimit || "";
+        tradeLimitField.dataset.userEdited = "true";
+      }
+
+      renderEditableTable(
+        "#banksTable",
+        [
+          L("Banka", "Bank"),
+          L("Hesap No", "Account No"),
+          L("Bakiye", "Balance"),
+          L("Kredi Limiti", "Credit Limit"),
+          L("Kullanım", "Usage")
+        ],
+        data.banks,
+        (bank) => [
+          safeText(bank.name),
+          safeText(bank.accountNo),
+          safeText(formatCurrency(bank.balance)),
+          safeText(formatCurrency(bank.creditLimit)),
+          safeText(formatCurrency(bank.usage))
+        ]
+      );
+
+      renderEditableTable(
+        "#pendingCollections",
+        [
+          L("Tarih", "Date"),
+          L("Müşteri", "Customer"),
+          L("Tutar", "Amount"),
+          L("Vade", "Due Date"),
+          L("Durum", "Status")
+        ],
+        data.pendingCollections,
+        (row) => [
+          safeText(formatDate(row.date)),
+          safeText(row.customer),
+          safeText(formatCurrency(row.amount)),
+          safeText(formatDate(row.due)),
+          `<span class="badge ${statusBadge(row.status)}">${safeText(translateStatus(row.status))}</span>`
+        ]
+      );
+
+      renderEditableTable(
+        "#paidCollections",
+        [
+          L("Tarih", "Date"),
+          L("Müşteri", "Customer"),
+          L("Tutar", "Amount"),
+          L("Vade", "Due Date"),
+          L("Durum", "Status")
+        ],
+        data.paidCollections,
+        (row) => [
+          safeText(formatDate(row.date)),
+          safeText(row.customer),
+          safeText(formatCurrency(row.amount)),
+          safeText(formatDate(row.due)),
+          `<span class="badge ${statusBadge(row.status)}">${safeText(translateStatus(row.status))}</span>`
+        ]
+      );
+
+      renderEditableTable(
+        "#maturityTable",
+        [
+          L("Vade", "Maturity"),
+          L("Borç", "Debt"),
+          L("Alacak", "Receivable")
+        ],
+        data.maturity,
+        (row) => [
+          safeText(translateMaturity(row.label)),
+          safeText(formatCurrency(row.debt)),
+          safeText(formatCurrency(row.receivable))
+        ]
+      );
+
+      renderEditableTable(
+        "#projectTable",
+        [
+          L("Proje", "Project"),
+          L("Durum", "Status"),
+          L("Tutar", "Amount"),
+          L("Başlangıç", "Start"),
+          L("Bitiş", "End")
+        ],
+        data.projects,
+        (project) => [
+          safeText(translateProjectName(project.name)),
+          `<span class="badge ${statusBadge(project.status)}">${safeText(translateStatus(project.status))}</span>`,
+          safeText(formatCurrency(project.amount)),
+          safeText(formatDate(project.start)),
+          safeText(formatDate(project.end))
+        ]
+      );
+
+      renderCashflowChart(data);
+
+      enhanceEditableTable("#banksTable", null);
+      enhanceEditableTable("#pendingCollections", null);
+      enhanceEditableTable("#paidCollections", null);
+      enhanceEditableTable("#maturityTable", null);
+      enhanceEditableTable("#projectTable", null);
+
+      applyStaticTexts();
+      removeDuplicateExportButtons();
       lucide.createIcons();
     }
 
-    loadCompanies();
-    companySelect.addEventListener("change", () => Api.financialReport(companySelect.value).then(renderData));
-    const reportFile = document.querySelector("#financialReportFile");
-    document.querySelector("#mockUpload").addEventListener("click", () => reportFile.click());
-    reportFile.addEventListener("change", async () => {
-      const data = await OcrUpload.handleFinancialReportUpload(reportFile.files[0]);
-      if (!data) return;
-      renderData({ ...MockData.financial, ...data });
-      document.querySelector("[name='history']").value = data.history;
-      document.querySelector("[name='term']").value = data.term;
-      document.querySelector("[name='paymentTerm']").value = data.paymentTerm;
-      document.querySelector("[name='tradeLimit']").value = data.tradeLimit;
-      Toast.show("Finansal rapor alanları AI ile dolduruldu; tüm alanlar manuel düzenlenebilir.", { type: "success" });
-    });
-    document.querySelector("#analyzeBtn").addEventListener("click", async () => {
-      const loading = document.querySelector("#analysisLoading");
-      const result = document.querySelector("#analysisResult");
-      loading.classList.remove("hidden");
-      result.innerHTML = "";
-      const payload = { summary: Object.fromEntries(new FormData(document.querySelector("#financialForm")).entries()), consolidated: document.querySelector("#consolidated").checked };
-      const analysis = await Api.analyzeFinancial(companySelect.value, payload);
-      window.setTimeout(() => {
-        loading.classList.add("hidden");
-        AiAnalysis.renderMarkdown(result, analysis.markdown);
-      }, 1200);
-    });
-    document.querySelector("#pdfBtn").addEventListener("click", () => window.print());
-    document.querySelector("#shareBtn").addEventListener("click", async () => {
-      await navigator.clipboard?.writeText(window.location.href);
-      Toast.show("Paylaşım bağlantısı panoya kopyalandı.", { type: "success" });
-    });
+    function bindEvents() {
+      companySelect.addEventListener("change", () => {
+        loadFinancialReport(companySelect.value);
+      });
+
+      document.querySelector("#maliKaydetBtn")?.addEventListener("click", () => {
+        saveMali();
+      });
+
+      document.querySelector("#historyText").addEventListener("input", (event) => {
+        event.target.dataset.userEdited = "true";
+      });
+
+      document.querySelector("#termInput").addEventListener("input", (event) => {
+        event.target.dataset.userEdited = "true";
+      });
+
+      document.querySelector("#paymentTermInput").addEventListener("input", (event) => {
+        event.target.dataset.userEdited = "true";
+      });
+
+      document.querySelector("#mockUpload").addEventListener("click", () => {
+        document.querySelector("#financialReportFile").click();
+      });
+
+      document.querySelector("#financialReportFile").addEventListener("change", async () => {
+        const reportFile = document.querySelector("#financialReportFile");
+        const data = await OcrUpload.handleFinancialReportUpload(reportFile.files[0]);
+
+        if (!data) return;
+
+        renderData({
+          ...MockData.financial,
+          ...data
+        });
+
+        document.querySelector("[name='history']").value = data.history || "";
+        document.querySelector("[name='term']").value = data.term || "";
+        document.querySelector("[name='paymentTerm']").value = data.paymentTerm || "";
+        document.querySelector("[name='tradeLimit']").value = data.tradeLimit || "";
+
+        Toast.show(L(
+          "Finansal rapor alanları AI ile dolduruldu; tüm alanlar manuel düzenlenebilir.",
+          "Financial report fields were filled with AI; all fields can be edited manually."
+        ), {
+          type: "success"
+        });
+      });
+
+      document.querySelector("#analyzeBtn").addEventListener("click", async () => {
+        const loading = document.querySelector("#analysisLoading");
+        const result = document.querySelector("#analysisResult");
+
+        loading.classList.remove("hidden");
+        result.innerHTML = "";
+
+        const payload = {
+          summary: Object.fromEntries(new FormData(document.querySelector("#financialForm")).entries()),
+          language: currentLocale()
+        };
+
+        const analysis = await Api.analyzeFinancial(companySelect.value, payload);
+
+        window.setTimeout(() => {
+          loading.classList.add("hidden");
+          AiAnalysis.renderMarkdown(result, analysis.markdown);
+        }, 1200);
+      });
+
+      document.querySelector("#pdfBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      document.querySelector("#shareBtn").addEventListener("click", async () => {
+        await navigator.clipboard?.writeText(window.location.href);
+
+        Toast.show(L(
+          "Paylaşım bağlantısı panoya kopyalandı.",
+          "Share link copied to clipboard."
+        ), {
+          type: "success"
+        });
+      });
+
+      document.querySelector("#exportBanks").addEventListener("click", () => {
+        exportRows("banks.csv", currentReportData?.banks || []);
+      });
+
+      document.querySelector("#exportPending").addEventListener("click", () => {
+        exportRows("pending-collections.csv", currentReportData?.pendingCollections || []);
+      });
+
+      document.querySelector("#exportPaid").addEventListener("click", () => {
+        exportRows("completed-collections.csv", currentReportData?.paidCollections || []);
+      });
+
+      document.querySelector("#exportMaturity").addEventListener("click", () => {
+        exportRows("debt-receivable-maturity.csv", currentReportData?.maturity || []);
+      });
+
+      document.querySelector("#exportProjects").addEventListener("click", () => {
+        exportRows("projects.csv", currentReportData?.projects || []);
+      });
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+
+        const refreshedCompanySelect = document.querySelector("#companyId");
+        refreshedCompanySelect.innerHTML = MockData.companies
+          .map((company) => `<option value="${safeText(company.id)}">${safeText(company.name)}</option>`)
+          .join("");
+
+        bindEvents();
+
+        if (currentReportData) {
+          renderData(currentReportData);
+        } else {
+          loadFinancialReport(refreshedCompanySelect.value);
+        }
+
+        applyStaticTexts();
+        removeDuplicateExportButtons();
+        lucide.createIcons();
+      };
+    }
+
+    companySelect.innerHTML = MockData.companies
+      .map((company) => `<option value="${safeText(company.id)}">${safeText(company.name)}</option>`)
+      .join("");
+
+    bindEvents();
+    applyStaticTexts();
+
+    loadFinancialReport(companySelect.value);
+
     lucide.createIcons();
   </script>
 </body>
 </html>
-
-

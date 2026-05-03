@@ -75,6 +75,29 @@ window.I18N_LOCALES = {
     "common.details": "Detay",
     "common.active": "Aktif",
     "common.passive": "Pasif",
+    /* =========================
+   CONTRACTS
+========================= */
+"contracts.title": "Sözleşmeler",
+"contracts.subtitle": "Aktif sözleşmeler, yenileme ve bitiş uyarıları",
+"contracts.activeContracts": "Aktif Sözleşmeler",
+"contracts.newContract": "Yeni Sözleşme",
+"contracts.endWarnings": "Bitiş Uyarıları",
+"contracts.contractType": "Tür",
+"contracts.startDate": "Başlangıç",
+"contracts.endDate": "Bitiş",
+"contracts.renewal": "Yenileme",
+"contracts.value": "Bedel",
+"contracts.consulting": "Danışmanlık",
+"contracts.analysis": "Analiz",
+"contracts.endingSoon": "Bitiş yaklaşıyor",
+"contracts.endsOn": "tarihinde bitiyor",
+"contracts.noCriticalEnd": "Kritik bitiş yok",
+"contracts.safeRange": "Sözleşmeler güvenli aralıkta.",
+"contracts.newContractToast": "Demo modunda yeni sözleşme kaydı Firma Detay ekranından yönetilir.",
+"contracts.emptyExportToast": "Dışa aktarılacak sözleşme kaydı bulunamadı.",
+"contracts.emptyExportTitle": "Boş kayıt",
+"contracts.loadErrorToast": "Sözleşmeler yüklenirken hata oluştu.",
 
     /* =========================
        ADMIN LAYOUT / NAV
@@ -121,7 +144,29 @@ window.I18N_LOCALES = {
     "companies.deleteConfirm": "Bu firmayı silmek istediğinizden emin misiniz?",
     "companies.deletedToast": "Firma kaydı silindi.",
     "companies.createdToast": "Yeni firma eklendi.",
-
+/* =========================
+   OUR COMPANIES
+========================= */
+"ourCompanies.title": "Firmalarımız / Mali Yapımız",
+"ourCompanies.subtitle": "Danışmanlık firmasının ticari ve mali yönetim merkezi",
+"ourCompanies.contractsTitle": "Sözleşmeler",
+"ourCompanies.contractsText": "Aktif sözleşme, yenileme ve bitiş takibi.",
+"ourCompanies.subscriptionTitle": "Abonelik",
+"ourCompanies.subscriptionText": "Paket, faturalama ve gelir görünümü.",
+"ourCompanies.financialProcessTitle": "Finansal Süreç",
+"ourCompanies.financialProcessText": "Tahsilat, ödeme ve gecikme operasyonu.",
+"ourCompanies.collectionsTitle": "Danışmanlık Tahsilatları",
+"ourCompanies.pendingCollections": "Bekleyen Tahsilat",
+"ourCompanies.completedCollections": "Yapılan Tahsilat",
+"ourCompanies.customerCompany": "Müşteri Firma",
+"ourCompanies.service": "Hizmet",
+"ourCompanies.amount": "Tutar",
+"ourCompanies.dueDate": "Vade",
+"ourCompanies.collectionDate": "Tahsilat Tarihi",
+"ourCompanies.financialReportPackage": "Finansal rapor paketi",
+"ourCompanies.systemSubscription": "Sistem aboneliği",
+"ourCompanies.emptyExportToast": "Dışa aktarılacak tahsilat kaydı bulunamadı.",
+"ourCompanies.emptyExportTitle": "Boş kayıt",
     /* =========================
        PENDING COMPANIES
     ========================= */
@@ -185,6 +230,34 @@ window.I18N_LOCALES = {
     "financialStatus.banks": "Bankalar",
     "financialStatus.ongoingCompletedWorks": "Devam Eden / Biten İşler",
     "financialStatus.financialData": "Mali Veriler",
+    /* =========================
+   FINANCIAL PROCESS
+========================= */
+"financialProcess.title": "Finansal Süreç Yönetimi",
+"financialProcess.subtitle": "Ödeme, gecikme ve tahsilat operasyonu",
+"financialProcess.company": "Firma",
+"financialProcess.status": "Durum",
+"financialProcess.all": "Tümü",
+"financialProcess.paid": "Ödendi",
+"financialProcess.pending": "Bekliyor",
+"financialProcess.overdue": "Gecikti",
+"financialProcess.startDate": "Başlangıç",
+"financialProcess.endDate": "Bitiş",
+"financialProcess.datePlaceholder": "gg.aa.yyyy",
+"financialProcess.mainTitle": "Kim, neyi, ne zaman ödedi?",
+"financialProcess.delayTracking": "Gecikme Takibi",
+"financialProcess.payer": "Ödeyen",
+"financialProcess.item": "Kalem",
+"financialProcess.date": "Tarih",
+"financialProcess.amount": "Tutar",
+"financialProcess.delay": "Gecikme",
+"financialProcess.export": "Dışa Aktar",
+"financialProcess.day": "gün",
+"financialProcess.delayText": "gün gecikme",
+"financialProcess.noDelay": "Gecikmeli tahsilat yok.",
+"financialProcess.emptyExportToast": "Dışa aktarılacak finansal süreç kaydı bulunamadı.",
+"financialProcess.emptyExportTitle": "Boş kayıt",
+"financialProcess.loadErrorToast": "Finansal süreç verileri yüklenirken hata oluştu.",
 
     /* =========================
        INVESTMENT
@@ -254,26 +327,63 @@ window.I18N_LOCALES = {
     "subscriptions.subtitle": "Firma bazlı abonelik paketi ve faturalama durumu",
     "financialProcess.title": "Finansal Süreç",
     "financialProcess.subtitle": "Kimin neyi ne zaman ödediği ve gecikme takibi",
+    "ourCompanies.contractsTitle": "Sözleşmeler",
+"ourCompanies.contractsText": "Aktif sözleşme, yenileme ve bitiş takibi.",
+"ourCompanies.subscriptionTitle": "Abonelik",
+"ourCompanies.subscriptionText": "Paket, faturalama ve gelir görünümü.",
+"ourCompanies.financialProcessTitle": "Finansal Süreç",
+"ourCompanies.financialProcessText": "Tahsilat, ödeme ve gecikme operasyonu.",
+/* =========================
+   PRESENTATION
+========================= */
+"presentation.title": "On Sunum",
+"presentation.subtitle": ".pptx üretimi ve marka uyumlu slayt önizleme",
+"presentation.companySelect": "Firma seçimi",
+"presentation.brandCompatibleOutput": "Marka uyumlu çıktı",
+"presentation.brandCompatibleText": "Kapak, mali veriler, banka durumu, rasyolar, trendler ve AI özet slaytı oluşturulur.",
+"presentation.generate": "Sunum Oluştur (.pptx)",
+"presentation.preview": "Önizleme",
+"presentation.loading": "Sunum hazırlanıyor...",
+"presentation.previewTitle": "Sunum Önizleme",
+"presentation.slideContents": "Slayt İçerikleri",
+"presentation.slidePreview": "Slayt Önizleme",
+"presentation.companyFinancialPresentation": "Pro Sicht finansal analiz sunumu",
+"presentation.cover": "Kapak",
+"presentation.basicFinancialData": "Temel mali veriler",
+"presentation.bankStatusCreditLimits": "Bankadaki genel durum + kredi limitleri",
+"presentation.financialRatios": "Finansal rasyolar",
+"presentation.financialStructureTrends": "Mali yapı özeti + trendler",
+"presentation.aiSummarySlide": "AI yorum / özet slayt",
+"presentation.successToast": "Sunum dosyası hazırlandı.",
+"presentation.errorToast": "Sunum üretilemedi. Lütfen tekrar deneyin.",
 
-    /* =========================
-       PREMIUM REQUESTS
-    ========================= */
-    "premiumRequests.title": "Premium Talepler",
-    "premiumRequests.subtitle": "Kullanıcı paket talepleri ve erişim onayları",
-    "premiumRequests.sectionTitle": "Premium Paket Talepleri",
-    "premiumRequests.sectionText": "Kullanıcıların AI Analiz, Uzman Görüşü ve Premium Bundle taleplerini buradan onaylayabilir veya reddedebilirsin.",
-    "premiumRequests.pending": "Bekleyen",
-    "premiumRequests.approved": "Onaylandı",
-    "premiumRequests.rejected": "Reddedildi",
-    "premiumRequests.rejectReason": "Red sebebi",
-    "premiumRequests.rejectReasonText": "Bu sebep kullanıcıya bildirim olarak iletilecek.",
-    "premiumRequests.rejectPlaceholder": "Örn: Eksik firma bilgileri nedeniyle talep şu an onaylanamadı.",
-    "premiumRequests.noRequestTitle": "Premium talep bulunamadı",
-    "premiumRequests.noRequestText": "Kullanıcı paket talebi gönderdiğinde burada görüntülenir.",
-    "premiumRequests.approvedToast": "Premium erişimi açıldı ve kullanıcıya bildirim gönderildi.",
-    "premiumRequests.rejectedToast": "Talep reddedildi ve kullanıcıya bildirim gönderildi.",
-    "premiumRequests.approving": "Onaylanıyor...",
-    "premiumRequests.rejecting": "Reddediliyor...",
+   /* =========================
+   PREMIUM REQUESTS
+========================= */
+"premiumRequests.title": "Premium Talepler",
+"premiumRequests.subtitle": "Kullanıcı paket talepleri ve erişim onayları",
+"premiumRequests.sectionTitle": "Premium Paket Talepleri",
+"premiumRequests.sectionText": "Kullanıcıların AI Analiz, Uzman Görüşü ve Premium Bundle taleplerini buradan onaylayabilir veya reddedebilirsin.",
+"premiumRequests.pending": "Bekleyen",
+"premiumRequests.approved": "Onaylandı",
+"premiumRequests.rejected": "Reddedildi",
+"premiumRequests.rejectReason": "Red sebebi",
+"premiumRequests.rejectReasonText": "Bu sebep kullanıcıya bildirim olarak iletilecek.",
+"premiumRequests.rejectPlaceholder": "Örn: Eksik firma bilgileri nedeniyle talep şu an onaylanamadı.",
+"premiumRequests.noRequestTitle": "Premium talep bulunamadı",
+"premiumRequests.noRequestText": "Kullanıcı paket talebi gönderdiğinde burada görüntülenir.",
+"premiumRequests.loadErrorTitle": "Premium talepler yüklenemedi",
+"premiumRequests.loadErrorText": "Api.premiumRequests veya mock-data içindeki talep verilerini kontrol et.",
+"premiumRequests.approvedToast": "Premium erişimi açıldı ve kullanıcıya bildirim gönderildi.",
+"premiumRequests.rejectedToast": "Talep reddedildi ve kullanıcıya bildirim gönderildi.",
+"premiumRequests.approveErrorToast": "Talep onaylanırken hata oluştu.",
+"premiumRequests.rejectErrorToast": "Talep reddedilirken hata oluştu.",
+"premiumRequests.loadErrorToast": "Premium talepler yüklenirken hata oluştu.",
+"premiumRequests.approving": "Onaylanıyor...",
+"premiumRequests.rejecting": "Reddediliyor...",
+"premiumRequests.export": "Dışa Aktar",
+"premiumRequests.emptyExportToast": "Dışa aktarılacak premium talep bulunamadı.",
+"premiumRequests.emptyExportTitle": "Boş kayıt",
 
 /* =========================
    LOGS
@@ -304,6 +414,21 @@ window.I18N_LOCALES = {
 "logs.error": "Hata",
 "logs.system": "Sistem",
 "logs.noAction": "İşlem bilgisi yok",
+/* =========================
+   SUBSCRIPTIONS
+========================= */
+"subscriptions.title": "Abonelik & Faturalandırma",
+"subscriptions.subtitle": "Paket, faturalama durumu ve aylık gelir",
+"subscriptions.companyBased": "Firma Bazlı Abonelikler",
+"subscriptions.createInvoice": "Fatura Oluştur",
+"subscriptions.monthlyRevenueChart": "Aylık Gelir Grafiği",
+"subscriptions.monthlyRevenue": "Aylık Gelir",
+"subscriptions.monthlyFee": "Aylık Ücret",
+"subscriptions.nextInvoice": "Sonraki Fatura",
+"subscriptions.invoiceCreatedToast": "Demo faturası oluşturuldu ve loglara işlendi.",
+"subscriptions.loadErrorToast": "Abonelik verileri yüklenirken hata oluştu.",
+"subscriptions.exportEmptyToast": "Dışa aktarılacak abonelik kaydı bulunamadı.",
+"subscriptions.exportEmptyTitle": "Boş kayıt",
 
     /* =========================
        SETTINGS
@@ -416,7 +541,81 @@ window.I18N_LOCALES = {
     "common.details": "Details",
     "common.active": "Active",
     "common.passive": "Passive",
-
+    /* =========================
+   CONTRACTS
+========================= */
+"contracts.title": "Contracts",
+"contracts.subtitle": "Active contracts, renewals and expiration alerts",
+"contracts.activeContracts": "Active Contracts",
+"contracts.newContract": "New Contract",
+"contracts.endWarnings": "Expiration Alerts",
+"contracts.contractType": "Type",
+"contracts.startDate": "Start",
+"contracts.endDate": "End",
+"contracts.renewal": "Renewal",
+"contracts.value": "Value",
+"contracts.consulting": "Consulting",
+"contracts.analysis": "Analysis",
+"contracts.endingSoon": "Ending soon",
+"contracts.endsOn": "ends on",
+"contracts.noCriticalEnd": "No critical expiration",
+"contracts.safeRange": "Contracts are within a safe range.",
+"contracts.newContractToast": "In demo mode, new contract records are managed from the Company Detail screen.",
+"contracts.emptyExportToast": "No contract records available to export.",
+"contracts.emptyExportTitle": "Empty record",
+"contracts.loadErrorToast": "An error occurred while loading contracts.",
+/* =========================
+   OUR COMPANIES
+========================= */
+"ourCompanies.title": "Our Companies / Financial Structure",
+"ourCompanies.subtitle": "Commercial and financial management center of the consulting company",
+"ourCompanies.contractsTitle": "Contracts",
+"ourCompanies.contractsText": "Active contract, renewal and expiration tracking.",
+"ourCompanies.subscriptionTitle": "Subscription",
+"ourCompanies.subscriptionText": "Package, billing and revenue overview.",
+"ourCompanies.financialProcessTitle": "Financial Process",
+"ourCompanies.financialProcessText": "Collection, payment and delay operations.",
+"ourCompanies.collectionsTitle": "Consulting Collections",
+"ourCompanies.pendingCollections": "Pending Collections",
+"ourCompanies.completedCollections": "Completed Collections",
+"ourCompanies.customerCompany": "Customer Company",
+"ourCompanies.service": "Service",
+"ourCompanies.amount": "Amount",
+"ourCompanies.dueDate": "Due Date",
+"ourCompanies.collectionDate": "Collection Date",
+"ourCompanies.financialReportPackage": "Financial report package",
+"ourCompanies.systemSubscription": "System subscription",
+"ourCompanies.emptyExportToast": "No collection records available to export.",
+"ourCompanies.emptyExportTitle": "Empty record",
+"ourCompanies.contractsTitle": "Contracts",
+"ourCompanies.contractsText": "Active contract, renewal and expiration tracking.",
+"ourCompanies.subscriptionTitle": "Subscription",
+"ourCompanies.subscriptionText": "Package, billing and revenue overview.",
+"ourCompanies.financialProcessTitle": "Financial Process",
+"ourCompanies.financialProcessText": "Collection, payment and delay operations.",
+/* =========================
+   PRESENTATION
+========================= */
+"presentation.title": "Pre-Presentation",
+"presentation.subtitle": ".pptx generation and brand-compatible slide preview",
+"presentation.companySelect": "Company selection",
+"presentation.brandCompatibleOutput": "Brand-compatible output",
+"presentation.brandCompatibleText": "Cover, financial data, bank status, ratios, trends and AI summary slide are generated.",
+"presentation.generate": "Generate Presentation (.pptx)",
+"presentation.preview": "Preview",
+"presentation.loading": "Preparing presentation...",
+"presentation.previewTitle": "Presentation Preview",
+"presentation.slideContents": "Slide Contents",
+"presentation.slidePreview": "Slide Preview",
+"presentation.companyFinancialPresentation": "Pro Sicht financial analysis presentation",
+"presentation.cover": "Cover",
+"presentation.basicFinancialData": "Basic financial data",
+"presentation.bankStatusCreditLimits": "Bank status + credit limits",
+"presentation.financialRatios": "Financial ratios",
+"presentation.financialStructureTrends": "Financial structure summary + trends",
+"presentation.aiSummarySlide": "AI comment / summary slide",
+"presentation.successToast": "Presentation file has been prepared.",
+"presentation.errorToast": "Presentation could not be generated. Please try again.",
     /* =========================
        ADMIN LAYOUT / NAV
     ========================= */
@@ -526,6 +725,35 @@ window.I18N_LOCALES = {
     "financialStatus.banks": "Banks",
     "financialStatus.ongoingCompletedWorks": "Ongoing / Completed Works",
     "financialStatus.financialData": "Financial Data",
+    /* =========================
+   FINANCIAL PROCESS
+========================= */
+"financialProcess.title": "Financial Process Management",
+"financialProcess.subtitle": "Payment, delay and collection operations",
+"financialProcess.company": "Company",
+"financialProcess.status": "Status",
+"financialProcess.all": "All",
+"financialProcess.paid": "Paid",
+"financialProcess.pending": "Pending",
+"financialProcess.overdue": "Overdue",
+"financialProcess.startDate": "Start",
+"financialProcess.endDate": "End",
+"financialProcess.datePlaceholder": "mm/dd/yyyy",
+"financialProcess.mainTitle": "Who paid what and when?",
+"financialProcess.delayTracking": "Delay Tracking",
+"financialProcess.payer": "Payer",
+"financialProcess.item": "Item",
+"financialProcess.date": "Date",
+"financialProcess.amount": "Amount",
+"financialProcess.delay": "Delay",
+"financialProcess.export": "Export",
+"financialProcess.day": "days",
+"financialProcess.delayText": "days overdue",
+"financialProcess.noDelay": "No overdue collections.",
+"financialProcess.emptyExportToast": "No financial process records available to export.",
+"financialProcess.emptyExportTitle": "Empty record",
+"financialProcess.loadErrorToast": "An error occurred while loading financial process data.",
+
 
     /* =========================
        INVESTMENT
@@ -596,25 +824,33 @@ window.I18N_LOCALES = {
     "financialProcess.title": "Financial Process",
     "financialProcess.subtitle": "Tracking who paid what and when, including overdue items",
 
-    /* =========================
-       PREMIUM REQUESTS
-    ========================= */
-    "premiumRequests.title": "Premium Requests",
-    "premiumRequests.subtitle": "User package requests and access approvals",
-    "premiumRequests.sectionTitle": "Premium Package Requests",
-    "premiumRequests.sectionText": "You can approve or reject users’ AI Analysis, Expert Opinion and Premium Bundle requests from here.",
-    "premiumRequests.pending": "Pending",
-    "premiumRequests.approved": "Approved",
-    "premiumRequests.rejected": "Rejected",
-    "premiumRequests.rejectReason": "Rejection reason",
-    "premiumRequests.rejectReasonText": "This reason will be sent to the user as a notification.",
-    "premiumRequests.rejectPlaceholder": "Example: The request could not be approved due to missing company information.",
-    "premiumRequests.noRequestTitle": "No premium request found",
-    "premiumRequests.noRequestText": "User package requests will be displayed here when submitted.",
-    "premiumRequests.approvedToast": "Premium access has been enabled and the user has been notified.",
-    "premiumRequests.rejectedToast": "The request has been rejected and the user has been notified.",
-    "premiumRequests.approving": "Approving...",
-    "premiumRequests.rejecting": "Rejecting...",
+   /* =========================
+   PREMIUM REQUESTS
+========================= */
+"premiumRequests.title": "Premium Requests",
+"premiumRequests.subtitle": "User package requests and access approvals",
+"premiumRequests.sectionTitle": "Premium Package Requests",
+"premiumRequests.sectionText": "You can approve or reject users’ AI Analysis, Expert Opinion and Premium Bundle requests from here.",
+"premiumRequests.pending": "Pending",
+"premiumRequests.approved": "Approved",
+"premiumRequests.rejected": "Rejected",
+"premiumRequests.rejectReason": "Rejection reason",
+"premiumRequests.rejectReasonText": "This reason will be sent to the user as a notification.",
+"premiumRequests.rejectPlaceholder": "Example: The request could not be approved due to missing company information.",
+"premiumRequests.noRequestTitle": "No premium request found",
+"premiumRequests.noRequestText": "User package requests will be displayed here when submitted.",
+"premiumRequests.loadErrorTitle": "Premium requests could not be loaded",
+"premiumRequests.loadErrorText": "Check Api.premiumRequests or the request records in mock-data.",
+"premiumRequests.approvedToast": "Premium access has been enabled and the user has been notified.",
+"premiumRequests.rejectedToast": "The request has been rejected and the user has been notified.",
+"premiumRequests.approveErrorToast": "An error occurred while approving the request.",
+"premiumRequests.rejectErrorToast": "An error occurred while rejecting the request.",
+"premiumRequests.loadErrorToast": "An error occurred while loading premium requests.",
+"premiumRequests.approving": "Approving...",
+"premiumRequests.rejecting": "Rejecting...",
+"premiumRequests.export": "Export",
+"premiumRequests.emptyExportToast": "No premium requests available to export.",
+"premiumRequests.emptyExportTitle": "Empty record",
 /* =========================
    LOGS
 ========================= */
@@ -644,6 +880,22 @@ window.I18N_LOCALES = {
 "logs.error": "Error",
 "logs.system": "System",
 "logs.noAction": "No action information",
+/* =========================
+   SUBSCRIPTIONS
+========================= */
+"subscriptions.title": "Subscription & Billing",
+"subscriptions.subtitle": "Package, billing status and monthly revenue",
+"subscriptions.companyBased": "Company-Based Subscriptions",
+"subscriptions.createInvoice": "Create Invoice",
+"subscriptions.monthlyRevenueChart": "Monthly Revenue Chart",
+"subscriptions.monthlyRevenue": "Monthly Revenue",
+"subscriptions.monthlyFee": "Monthly Fee",
+"subscriptions.nextInvoice": "Next Invoice",
+"subscriptions.invoiceCreatedToast": "Demo invoice has been created and logged.",
+"subscriptions.loadErrorToast": "An error occurred while loading subscription data.",
+"subscriptions.exportEmptyToast": "No subscription records available to export.",
+"subscriptions.exportEmptyTitle": "Empty record",
+
 
     /* =========================
        SETTINGS

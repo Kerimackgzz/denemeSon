@@ -13,6 +13,37 @@
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
+
+  <style>
+    /* Leaflet sometimes renders blank if its container height is overridden by theme/grid styles.
+       These rules are intentionally local to this page, so other pages are not affected. */
+    #companyMap {
+      display: block !important;
+      width: 100% !important;
+      height: 380px !important;
+      min-height: 380px !important;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.06);
+      z-index: 1;
+    }
+
+    #companyMap .leaflet-container,
+    #companyMap .leaflet-pane,
+    #companyMap .leaflet-tile,
+    #companyMap .leaflet-marker-icon,
+    #companyMap .leaflet-marker-shadow {
+      max-width: none !important;
+    }
+
+    .map-help-text {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+    }
+  </style>
 </head>
 <body data-requires-role="admin">
   <div class="admin-shell">
@@ -80,6 +111,9 @@
                 <div data-field><label class="field-label">Telefon</label><input class="input" name="phone" data-validate="required|phone"></div>
                 <div data-field><label class="field-label">E-posta</label><input class="input" name="email" type="email" data-validate="required|email"></div>
                 <div data-field class="lg:col-span-3"><label class="field-label">Kayıtlı adres - merkez</label><input class="input" name="address" data-validate="required"></div>
+                <div data-field><label class="field-label">Şehir</label><input class="input" name="city" placeholder="Örn: İstanbul"></div>
+                <div data-field><label class="field-label">Enlem</label><input class="input" name="lat" type="number" step="any" placeholder="Örn: 41.0082"></div>
+                <div data-field><label class="field-label">Boylam</label><input class="input" name="lng" type="number" step="any" placeholder="Örn: 28.9784"></div>
                 <div data-field><label class="field-label">Yıllık ciro tahmini</label><input class="input" name="estimatedTurnover" type="number" data-validate="required"></div>
                 <div data-field><label class="field-label">Yıllık gerçekleşen ciro</label><input class="input" name="actualTurnover" type="number" data-validate="required"></div>
                 <div data-field><label class="field-label">Sözleşme bedeli</label><input class="input" name="contractValue" type="number" data-validate="required"></div>
@@ -89,7 +123,11 @@
                 <div data-field><label class="field-label">Şubeler</label><textarea class="textarea" name="branches" placeholder="Her satıra bir şube"></textarea><button class="btn btn-secondary mt-2" type="button" id="addBranch"><i data-lucide="plus" class="h-4 w-4"></i> Şube ekle</button></div>
                 <div data-field><label class="field-label">Alt firmalar / bağımsız birimler</label><textarea class="textarea" name="subsidiaries" placeholder="Her satıra bir firma"></textarea><button class="btn btn-secondary mt-2" type="button" id="addSubsidiary"><i data-lucide="plus" class="h-4 w-4"></i> Alt firma ekle</button></div>
                 <div data-field><label class="field-label">Bağlı olduğu grup/holding</label><input class="input" name="group"></div>
-                <div data-field><label class="field-label">Harita lokasyonu</label><div class="leaflet-map" id="companyMap"></div></div>
+                <div data-field class="lg:col-span-3">
+                  <label class="field-label">Harita lokasyonu</label>
+                  <div class="leaflet-map" id="companyMap" style="height:380px;min-height:380px;width:100%;display:block;"></div>
+                  <p class="map-help-text">Koordinat girilirse tam nokta gösterilir. Koordinat yoksa şehir/adres bilgisinden Türkiye üzerinde konum bulunur.</p>
+                </div>
                 <div class="lg:col-span-3 flex justify-end gap-2"><button class="btn btn-secondary" type="reset">Değişiklikleri sıfırla</button><button class="btn btn-primary" type="submit">Kaydet</button></div>
               </form>
             </section>
@@ -111,52 +149,330 @@
   <script src="../js/router.js"></script>
   <script src="../js/ocr-upload.js"></script>
   <script src="../js/notifications.js"></script>
+  <script src="../js/i18n-locales.js"></script>
   <script src="../js/i18n.js"></script>
   <script src="../js/theme-toggle.js"></script>
   <script>
     let companyId = Utils.getQueryParam("id") || "cmp-1";
-    function lines(value) { return Array.isArray(value) ? value.join("\n") : value || ""; }
-    function fill(company) {
-      const health = Utils.healthScore(company);
-      document.querySelector("#companyHero").innerHTML = `<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div class="flex items-center gap-4"><div class="grid h-16 w-16 place-items-center rounded-xl bg-emerald-50 text-2xl font-black text-primary-dark">${company.name.slice(0, 1)}</div><div><h2 class="text-2xl font-black text-text-dark">${company.name}</h2><p class="text-sm font-bold text-text-secondary">${company.taxNo} · ${company.contractType}</p></div></div><div class="flex flex-wrap gap-2"><span class="badge badge-success">${company.status}</span><span class="health-score ${Utils.healthClass(health)}">Sağlık ${health}/100</span><span class="badge badge-info">Finansal Skor ${company.score}/100</span><span class="badge badge-warning">Bitiş ${Utils.formatDate(company.contractEnd)}</span></div></div>`;
+    let currentCompany = null;
+    let pendingMapRetryTimer = null;
+
+    const TURKEY_CENTER = { lat: 39.0, lng: 35.0, zoom: 6 };
+
+    const CITY_COORDINATES = {
+      adana: { lat: 37.0000, lng: 35.3213, zoom: 11 },
+      ankara: { lat: 39.9334, lng: 32.8597, zoom: 11 },
+      antalya: { lat: 36.8969, lng: 30.7133, zoom: 11 },
+      bursa: { lat: 40.1828, lng: 29.0663, zoom: 11 },
+      istanbul: { lat: 41.0082, lng: 28.9784, zoom: 11 },
+      izmir: { lat: 38.4237, lng: 27.1428, zoom: 11 },
+      konya: { lat: 37.8746, lng: 32.4932, zoom: 11 },
+      gaziantep: { lat: 37.0662, lng: 37.3833, zoom: 11 },
+      kocaeli: { lat: 40.8533, lng: 29.8815, zoom: 11 },
+      mersin: { lat: 36.8121, lng: 34.6415, zoom: 11 },
+      kayseri: { lat: 38.7205, lng: 35.4826, zoom: 11 },
+      eskisehir: { lat: 39.7767, lng: 30.5206, zoom: 11 },
+      samsun: { lat: 41.2867, lng: 36.3300, zoom: 11 },
+      trabzon: { lat: 41.0027, lng: 39.7168, zoom: 11 },
+      diyarbakir: { lat: 37.9144, lng: 40.2306, zoom: 11 },
+      sakarya: { lat: 40.7731, lng: 30.3948, zoom: 11 },
+      mugla: { lat: 37.2153, lng: 28.3636, zoom: 11 },
+      aydin: { lat: 37.8560, lng: 27.8416, zoom: 11 },
+      manisa: { lat: 38.6191, lng: 27.4289, zoom: 11 },
+      balikesir: { lat: 39.6484, lng: 27.8826, zoom: 11 },
+      canakkale: { lat: 40.1467, lng: 26.4086, zoom: 11 },
+      edirne: { lat: 41.6771, lng: 26.5557, zoom: 11 },
+      tekirdag: { lat: 40.9780, lng: 27.5110, zoom: 11 },
+      hatay: { lat: 36.2021, lng: 36.1606, zoom: 11 },
+      malatya: { lat: 38.3552, lng: 38.3095, zoom: 11 },
+      erzurum: { lat: 39.9000, lng: 41.2700, zoom: 11 },
+      van: { lat: 38.4891, lng: 43.4089, zoom: 11 },
+      sivas: { lat: 39.7500, lng: 37.0167, zoom: 11 },
+      bolu: { lat: 40.7395, lng: 31.6116, zoom: 11 },
+      afyonkarahisar: { lat: 38.7569, lng: 30.5387, zoom: 11 },
+      denizli: { lat: 37.7765, lng: 29.0864, zoom: 11 },
+      kahramanmaras: { lat: 37.5753, lng: 36.9228, zoom: 11 },
+      sanliurfa: { lat: 37.1591, lng: 38.7969, zoom: 11 },
+      mardin: { lat: 37.3212, lng: 40.7245, zoom: 11 },
+      batman: { lat: 37.8812, lng: 41.1351, zoom: 11 },
+      rize: { lat: 41.0201, lng: 40.5234, zoom: 11 },
+      ordu: { lat: 40.9839, lng: 37.8764, zoom: 11 },
+      zonguldak: { lat: 41.4564, lng: 31.7987, zoom: 11 },
+      duzce: { lat: 40.8438, lng: 31.1565, zoom: 11 },
+      aksaray: { lat: 38.3687, lng: 34.0370, zoom: 11 }
+    };
+
+    const CITY_ALIASES = {
+      "i̇stanbul": "istanbul",
+      "istanbul": "istanbul",
+      "izmir": "izmir",
+      "i̇zmir": "izmir",
+      "eskişehir": "eskisehir",
+      "eskisehir": "eskisehir",
+      "diyarbakır": "diyarbakir",
+      "diyarbakir": "diyarbakir",
+      "şanlıurfa": "sanliurfa",
+      "sanliurfa": "sanliurfa",
+      "kahramanmaraş": "kahramanmaras",
+      "kahramanmaras": "kahramanmaras",
+      "tekirdağ": "tekirdag",
+      "tekirdag": "tekirdag",
+      "düzce": "duzce",
+      "duzce": "duzce",
+      "muğla": "mugla",
+      "mugla": "mugla",
+      "aydın": "aydin",
+      "aydin": "aydin"
+    };
+
+    function lines(value) {
+      if (Array.isArray(value)) {
+        return value.map((item) => {
+          if (item && typeof item === "object") return [item.name, item.city, item.address].filter(Boolean).join(" - ");
+          return item;
+        }).join("\n");
+      }
+      return value || "";
+    }
+
+    function safeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeText(value) {
+      return String(value || "")
+        .toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i")
+        .replaceAll("ğ", "g")
+        .replaceAll("ü", "u")
+        .replaceAll("ş", "s")
+        .replaceAll("ö", "o")
+        .replaceAll("ç", "c")
+        .replaceAll("İ", "i")
+        .trim();
+    }
+
+    function detectCityFromCompany(company = {}) {
       const form = document.querySelector("#companyForm");
-      Object.entries(company).forEach(([key, value]) => {
+      const combinedText = normalizeText(`
+        ${form?.elements?.city?.value || ""}
+        ${form?.elements?.address?.value || ""}
+        ${company.city || ""}
+        ${company.address || ""}
+        ${company.name || ""}
+      `);
+
+      for (const [alias, city] of Object.entries(CITY_ALIASES)) {
+        if (combinedText.includes(normalizeText(alias))) return city;
+      }
+
+      return Object.keys(CITY_COORDINATES).find((city) => combinedText.includes(city));
+    }
+
+    function getCompanyLocation(company = {}) {
+      const form = document.querySelector("#companyForm");
+      const latValue = form?.elements?.lat?.value || company.lat;
+      const lngValue = form?.elements?.lng?.value || company.lng;
+      const lat = Number(latValue);
+      const lng = Number(lngValue);
+
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+        return { lat, lng, zoom: 13, source: "Koordinat" };
+      }
+
+      const detectedCity = detectCityFromCompany(company);
+
+      if (detectedCity && CITY_COORDINATES[detectedCity]) {
+        return { ...CITY_COORDINATES[detectedCity], city: detectedCity, source: "Şehir/adres" };
+      }
+
+      return { ...TURKEY_CENTER, source: "Türkiye genel görünüm" };
+    }
+
+    function isMapContainerReady() {
+      const mapBox = document.querySelector("#companyMap");
+      if (!mapBox) return false;
+
+      const rect = mapBox.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    }
+
+    function forceMapBoxSize() {
+      const mapBox = document.querySelector("#companyMap");
+      if (!mapBox) return;
+
+      mapBox.style.display = "block";
+      mapBox.style.width = "100%";
+      mapBox.style.height = "380px";
+      mapBox.style.minHeight = "380px";
+    }
+
+    function ensureCompanyMap(retry = 0) {
+      forceMapBoxSize();
+
+      if (!document.querySelector("#companyMap")) return null;
+
+      if (!window.L) {
+        if (retry < 12) {
+          window.clearTimeout(pendingMapRetryTimer);
+          pendingMapRetryTimer = window.setTimeout(() => ensureCompanyMap(retry + 1), 200);
+        }
+        return null;
+      }
+
+      if (!isMapContainerReady()) {
+        if (retry < 12) {
+          window.clearTimeout(pendingMapRetryTimer);
+          pendingMapRetryTimer = window.setTimeout(() => renderCompanyMap(currentCompany || {}, retry + 1), 200);
+        }
+        return null;
+      }
+
+      if (!window.companyDetailMap) {
+        window.companyDetailMap = L.map("companyMap", {
+          zoomControl: true,
+          scrollWheelZoom: false
+        }).setView([TURKEY_CENTER.lat, TURKEY_CENTER.lng], TURKEY_CENTER.zoom);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap"
+        }).addTo(window.companyDetailMap);
+
+        window.companyDetailMarker = L.marker([TURKEY_CENTER.lat, TURKEY_CENTER.lng]).addTo(window.companyDetailMap);
+      }
+
+      return window.companyDetailMap;
+    }
+
+    function invalidateCompanyMapSize() {
+      if (!window.companyDetailMap) return;
+
+      [80, 220, 500, 900].forEach((ms) => {
+        window.setTimeout(() => {
+          forceMapBoxSize();
+          window.companyDetailMap.invalidateSize(true);
+        }, ms);
+      });
+    }
+
+    function updateDetectedCityField(location) {
+      const form = document.querySelector("#companyForm");
+      if (!form?.elements?.city || !location.city || form.elements.city.value) return;
+
+      form.elements.city.value = location.city.charAt(0).toLocaleUpperCase("tr-TR") + location.city.slice(1);
+    }
+
+    function renderCompanyMap(company = currentCompany || {}, retry = 0) {
+      currentCompany = company || currentCompany || {};
+
+      const map = ensureCompanyMap(retry);
+      if (!map) return;
+
+      const location = getCompanyLocation(currentCompany);
+      updateDetectedCityField(location);
+
+      const form = document.querySelector("#companyForm");
+      const companyName = form?.elements?.name?.value || currentCompany.name || "Firma";
+      const address = form?.elements?.address?.value || currentCompany.address || "Lokasyon bilgisi";
+      const hasExactLocation = location.source !== "Türkiye genel görünüm";
+
+      if (!window.companyDetailMarker) {
+        window.companyDetailMarker = L.marker([location.lat, location.lng]).addTo(map);
+      }
+
+      window.companyDetailMarker
+        .setLatLng([location.lat, location.lng])
+        .bindPopup(`<strong>${safeHtml(companyName)}</strong><br>${safeHtml(address)}<br><small>${safeHtml(location.source)}</small>`);
+
+      map.setView([location.lat, location.lng], location.zoom);
+
+      if (hasExactLocation) window.companyDetailMarker.openPopup();
+      else window.companyDetailMarker.closePopup();
+
+      invalidateCompanyMapSize();
+    }
+
+    function fill(company) {
+      currentCompany = company || {};
+      const health = Utils.healthScore(currentCompany);
+      const companyName = currentCompany.name || "Firma";
+
+      document.querySelector("#companyHero").innerHTML = `<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div class="flex items-center gap-4"><div class="grid h-16 w-16 place-items-center rounded-xl bg-emerald-50 text-2xl font-black text-primary-dark">${safeHtml(companyName.slice(0, 1))}</div><div><h2 class="text-2xl font-black text-text-dark">${safeHtml(companyName)}</h2><p class="text-sm font-bold text-text-secondary">${safeHtml(currentCompany.taxNo)} · ${safeHtml(currentCompany.contractType)}</p></div></div><div class="flex flex-wrap gap-2"><span class="badge badge-success">${safeHtml(currentCompany.status || "Aktif")}</span><span class="health-score ${Utils.healthClass(health)}">Sağlık ${health}/100</span><span class="badge badge-info">Finansal Skor ${safeHtml(currentCompany.score || 0)}/100</span><span class="badge badge-warning">Bitiş ${Utils.formatDate(currentCompany.contractEnd)}</span></div></div>`;
+
+      const form = document.querySelector("#companyForm");
+      Object.entries(currentCompany).forEach(([key, value]) => {
         if (!form.elements[key]) return;
         form.elements[key].value = key === "branches" || key === "subsidiaries" ? lines(value) : value;
       });
-      renderCompanyMap(company);
+
+      renderCompanyMap(currentCompany);
       lucide.createIcons();
     }
-    function renderCompanyMap(company) {
-      if (!window.L || !company.lat || !company.lng || !document.querySelector("#companyMap")) return;
-      if (window.companyDetailMap) window.companyDetailMap.remove();
-      window.companyDetailMap = L.map("companyMap").setView([company.lat, company.lng], 12);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(window.companyDetailMap);
-      L.marker([company.lat, company.lng]).addTo(window.companyDetailMap).bindPopup(`<strong>${company.name}</strong><br>${company.address || ""}`).openPopup();
-    }
+
     Api.company(companyId).then(fill);
     Validation.bind("#companyForm");
+
+    ["city", "address", "lat", "lng"].forEach((fieldName) => {
+      const field = document.querySelector(`[name='${fieldName}']`);
+      if (!field) return;
+      field.addEventListener("input", () => renderCompanyMap(currentCompany || {}));
+      field.addEventListener("change", () => renderCompanyMap(currentCompany || {}));
+    });
+
     document.querySelector("#companyForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!Validation.validateForm(event.currentTarget)) return;
+
       const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
-      payload.branches = payload.branches.split("\n").filter(Boolean);
-      payload.subsidiaries = payload.subsidiaries.split("\n").filter(Boolean);
+      payload.branches = String(payload.branches || "").split("\n").map((item) => item.trim()).filter(Boolean);
+      payload.subsidiaries = String(payload.subsidiaries || "").split("\n").map((item) => item.trim()).filter(Boolean);
+      payload.lat = payload.lat ? Number(payload.lat) : "";
+      payload.lng = payload.lng ? Number(payload.lng) : "";
+
       await Api.updateCompany(companyId, payload);
       Toast.show("Firma bilgileri kaydedildi.", { type: "success" });
-      fill({ ...payload, id: companyId, status: "Aktif", score: 82 });
+      fill({ ...currentCompany, ...payload, id: companyId, status: currentCompany?.status || "Aktif", score: currentCompany?.score || 82 });
     });
-    document.querySelector("#addBranch").addEventListener("click", () => { const el = document.querySelector("[name='branches']"); el.value += `${el.value ? "\n" : ""}Yeni şube`; });
-    document.querySelector("#addSubsidiary").addEventListener("click", () => { const el = document.querySelector("[name='subsidiaries']"); el.value += `${el.value ? "\n" : ""}Yeni alt firma`; });
+
+    document.querySelector("#addBranch").addEventListener("click", () => {
+      const el = document.querySelector("[name='branches']");
+      el.value += `${el.value ? "\n" : ""}Yeni şube`;
+    });
+
+    document.querySelector("#addSubsidiary").addEventListener("click", () => {
+      const el = document.querySelector("[name='subsidiaries']");
+      el.value += `${el.value ? "\n" : ""}Yeni alt firma`;
+    });
+
     document.querySelectorAll("[data-tab-target]").forEach((button) => button.addEventListener("click", () => {
       document.querySelectorAll("[data-tab-target]").forEach((item) => item.classList.remove("is-active"));
       document.querySelectorAll("[data-tab-panel]").forEach((panel) => panel.classList.add("hidden"));
       button.classList.add("is-active");
       document.querySelector(`[data-tab-panel='${button.dataset.tabTarget}']`).classList.remove("hidden");
+
+      if (button.dataset.tabTarget === "general") {
+        renderCompanyMap(currentCompany || {});
+        invalidateCompanyMapSize();
+      }
     }));
+
+    window.addEventListener("load", () => renderCompanyMap(currentCompany || {}));
+    window.addEventListener("resize", invalidateCompanyMapSize);
+
+    if (window.ResizeObserver) {
+      const mapBox = document.querySelector("#companyMap");
+      if (mapBox) {
+        const observer = new ResizeObserver(() => invalidateCompanyMapSize());
+        observer.observe(mapBox);
+      }
+    }
+
     OcrUpload.setup({ zone: "#dropZone", input: "#ocrFile", form: "#companyForm", status: "#ocrStatus" });
-    document.querySelector("#langToggle").addEventListener("click", () => I18n.toggle());
-  </script>
+    document.querySelector("#langToggle").addEventListener("click", () => I18n.toggle());  </script>
 </body>
 </html>
-

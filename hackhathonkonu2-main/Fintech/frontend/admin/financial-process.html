@@ -185,6 +185,12 @@
       patchDatePlaceholders();
       document.title = `Admin | ${pageTitle()}`;
       lucide.createIcons();
+      removeDuplicateExportButtons();
+
+      setTimeout(() => {
+        removeDuplicateExportButtons();
+        lucide.createIcons();
+      }, 0);
     }
 
     function patchDatePlaceholders() {
@@ -205,6 +211,126 @@
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;");
+    }
+
+
+    function removeDuplicateExportButtons() {
+      document.querySelectorAll("button, a").forEach((button) => {
+        if (button.id === "exportFinancialProcess") return;
+
+        const cleanText = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (
+          cleanText === "Dışa Aktar" ||
+          cleanText === "Export" ||
+          cleanText === "common.export" ||
+          cleanText.includes("Dışa Aktar") ||
+          cleanText.includes("Export")
+        ) {
+          button.remove();
+        }
+      });
+    }
+
+    function createDemoFinancialProcessRows() {
+      const companies = Array.isArray(MockData.companies) ? MockData.companies : [];
+      const baseRows = Array.isArray(MockData.processPayments) && MockData.processPayments.length
+        ? MockData.processPayments
+        : [];
+
+      if (baseRows.length) {
+        return baseRows.map((row, index) => ({
+          id: row.id || `fp-base-${index}`,
+          company: row.company || row.customer || "Firma",
+          payer: row.payer || row.contactName || "Firma Yetkilisi",
+          item: row.item || row.service || "Finansal hizmet bedeli",
+          paidAt: row.paidAt || row.date || row.dueDate || "2026-05-10",
+          amount: Number(row.amount || 0),
+          status: row.status || "Bekliyor",
+          delayDays: Number(row.delayDays || 0)
+        }));
+      }
+
+      if (!companies.length) {
+        return [
+          {
+            id: "fp-demo-1",
+            company: "Nova Tekstil A.Ş.",
+            payer: "Selin Arman",
+            item: "Premium Bundle aylık hizmet bedeli",
+            paidAt: "2026-05-02",
+            amount: 42500,
+            status: "Ödendi",
+            delayDays: 0
+          },
+          {
+            id: "fp-demo-2",
+            company: "Atlas Enerji Sanayi A.Ş.",
+            payer: "Derya Güven",
+            item: "Sistem aboneliği",
+            paidAt: "2026-04-29",
+            amount: 68000,
+            status: "Gecikti",
+            delayDays: 9
+          },
+          {
+            id: "fp-demo-3",
+            company: "Delta Gıda A.Ş.",
+            payer: "Ece Nalbant",
+            item: "Finansal rapor paketi",
+            paidAt: "2026-05-10",
+            amount: 28000,
+            status: "Bekliyor",
+            delayDays: 0
+          }
+        ];
+      }
+
+      return companies.map((company, index) => {
+        const contact = company.contactName || "Firma Yetkilisi";
+        const contractType = String(company.contractType || "").toLowerCase();
+        const amount = Number(company.contractValue || company.actualTurnover * 0.012 || 28000);
+
+        let item = "Finansal rapor paketi";
+        if (contractType.includes("sistem")) item = "Sistem aboneliği";
+        if (contractType.includes("analiz")) item = "Premium Bundle analiz hizmeti";
+        if (contractType.includes("rapor")) item = "Finansal rapor paketi";
+
+        const statuses = ["Ödendi", "Bekliyor", "Gecikti"];
+        const status = statuses[index % statuses.length];
+        const paymentDate = new Date(2026, 4, 2 + index * 4);
+
+        return {
+          id: `fp-${company.id || index}`,
+          company: company.name || `Firma ${index + 1}`,
+          payer: contact,
+          item,
+          paidAt: paymentDate.toISOString().slice(0, 10),
+          amount: Math.round(amount),
+          status,
+          delayDays: status === "Gecikti" ? 5 + index * 2 : 0
+        };
+      });
+    }
+
+    function applyFinancialProcessFilters(rows, filters = {}) {
+      const companyFilter = String(filters.company || "").trim();
+      const statusFilter = normalizeStatus(filters.status || "");
+      const dateFrom = filters.dateFrom || "";
+      const dateTo = filters.dateTo || "";
+
+      return rows.filter((row) => {
+        const rowCompany = String(row.company || "").trim();
+        const rowStatus = normalizeStatus(row.status || "");
+        const rowDate = normalizeDate(row.paidAt || "");
+
+        if (companyFilter && rowCompany !== companyFilter) return false;
+        if (filters.status && rowStatus !== statusFilter) return false;
+        if (dateFrom && rowDate && rowDate < dateFrom) return false;
+        if (dateTo && rowDate && rowDate > dateTo) return false;
+
+        return true;
+      });
     }
 
     function normalizeDate(value) {
@@ -399,30 +525,42 @@
 
       if (!filtersForm) return;
 
+      const filters = Object.fromEntries(new FormData(filtersForm).entries());
+      filters.dateFrom = normalizeDate(filters.dateFrom);
+      filters.dateTo = normalizeDate(filters.dateTo);
+
       try {
-        const filters = Object.fromEntries(new FormData(filtersForm).entries());
+        let rows = [];
 
-        filters.dateFrom = normalizeDate(filters.dateFrom);
-        filters.dateTo = normalizeDate(filters.dateTo);
+        if (Api.financialProcess) {
+          rows = await Api.financialProcess(filters);
+        }
 
-        const rows = await Api.financialProcess(filters);
+        if (!Array.isArray(rows) || rows.length === 0) {
+          rows = createDemoFinancialProcessRows();
+        }
 
-        currentRows = Array.isArray(rows) ? rows : [];
+        currentRows = applyFinancialProcessFilters(rows, filters);
 
         renderTable(currentRows);
         renderDelayList(currentRows);
+        removeDuplicateExportButtons();
       } catch (error) {
         console.error("Finansal süreç verileri yüklenirken hata oluştu:", error);
 
-        currentRows = [];
+        currentRows = applyFinancialProcessFilters(createDemoFinancialProcessRows(), filters);
+
+        renderTable(currentRows);
+        renderDelayList(currentRows);
+        removeDuplicateExportButtons();
 
         Toast.show(label(
-          "financialProcess.loadErrorToast",
-          "Finansal süreç verileri yüklenirken hata oluştu.",
-          "An error occurred while loading financial process data."
+          "financialProcess.fallbackToast",
+          "Finansal süreç verileri demo firmalardan oluşturuldu.",
+          "Financial process data was generated from demo companies."
         ), {
-          type: "danger",
-          title: label("common.error", "Hata", "Error")
+          type: "info",
+          title: label("common.info", "Bilgi", "Info")
         });
       }
     }
@@ -475,6 +613,7 @@
     bindEvents();
     applyPageI18n();
     load();
+    window.setInterval(removeDuplicateExportButtons, 300);
   </script>
 </body>
 </html>

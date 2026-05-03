@@ -51,6 +51,24 @@ def get_ai_analysis(data: dict) -> str:
         except Exception:
             return default
 
+    def _money(x) -> str:
+        try:
+            return f"{float(x):,.0f}".replace(",", ".") + " TL"
+        except Exception:
+            return "0 TL"
+
+    def _pct(x) -> str:
+        try:
+            return f"%{float(x) * 100:.1f}".replace(".", ",")
+        except Exception:
+            return "%0,0"
+
+    def _ratio(x) -> str:
+        try:
+            return f"{float(x):.2f}".replace(".", ",")
+        except Exception:
+            return "0,00"
+
     revenue = _num(summary.get("revenue"))
     net_profit = _num(summary.get("netProfit"))
     debt = _num(summary.get("debt", summary.get("totalDebt")))
@@ -69,8 +87,13 @@ def get_ai_analysis(data: dict) -> str:
     maturity = financial.get("maturity") or []
 
     risky_pending = [p for p in pending if str(p.get("status", "")).lower().find("risk") >= 0]
+    delayed_pending = [
+        p for p in pending
+        if any(token in str(p.get("status", "")).lower() for token in ["gecik", "late", "overdue"])
+    ]
     pending_total = sum(_num(p.get("amount")) for p in pending)
     risky_total = sum(_num(p.get("amount")) for p in risky_pending)
+    delayed_total = sum(_num(p.get("amount")) for p in delayed_pending)
 
     inflow = cashflow.get("inflow") or []
     outflow = cashflow.get("outflow") or []
@@ -78,6 +101,23 @@ def get_ai_analysis(data: dict) -> str:
         net_cash = sum(_num(inflow[i]) - _num(outflow[i]) for i in range(min(len(inflow), len(outflow))))
     except Exception:
         net_cash = 0.0
+
+    bank_utilization = []
+    for b in banks or []:
+        limit = _num(b.get("creditLimit"))
+        used = _num(b.get("usage"))
+        ratio = (used / limit) if limit > 0 else 0.0
+        bank_utilization.append({
+            "name": b.get("name") or "Banka",
+            "limit": limit,
+            "used": used,
+            "ratio": ratio,
+        })
+    highest_bank = max(bank_utilization, key=lambda item: item["ratio"], default=None)
+    active_projects = [p for p in projects if str(p.get("status", "")).lower() in ("devam", "ongoing", "aktif")]
+    completed_projects = [p for p in projects if str(p.get("status", "")).lower() in ("bitti", "completed", "done", "tamamlandi", "tamamlandı")]
+    project_total = sum(_num(p.get("amount")) for p in projects or [])
+    risky_share = (risky_total / pending_total) if pending_total > 0 else 0.0
 
     # LLM için kısa ve kontrollü payload üret
     payload_for_llm = {
@@ -91,6 +131,23 @@ def get_ai_analysis(data: dict) -> str:
             "liquidityRatio": liquidity_ratio,
             "debtToEquity": debt_to_equity,
             "profitMargin": profit_margin,
+        },
+        "derivedInsights": {
+            "revenueText": _money(revenue),
+            "netProfitText": _money(net_profit),
+            "profitMarginText": _pct(profit_margin),
+            "pendingTotalText": _money(pending_total),
+            "riskyPendingTotalText": _money(risky_total),
+            "riskyPendingShareText": _pct(risky_share),
+            "delayedPendingTotalText": _money(delayed_total),
+            "netCashDirection": "pozitif" if net_cash >= 0 else "negatif",
+            "netCashText": _money(net_cash * 1000000 if abs(net_cash) < 1000 else net_cash),
+            "liquidityRatioText": _ratio(liquidity_ratio),
+            "debtToEquityText": _ratio(debt_to_equity),
+            "highestBankUtilization": highest_bank,
+            "activeProjectCount": len(active_projects),
+            "completedProjectCount": len(completed_projects),
+            "projectTotalText": _money(project_total),
         },
         "history": financial.get("history") or "",
         "banks": [
@@ -143,12 +200,18 @@ def get_ai_analysis(data: dict) -> str:
         ],
     }
 
-    prompt = f"""Türk finans uzmanı olarak aşağıdaki şirketin finansal verilerini ANALİZ ET ve Türkçe rapor yaz.
+    prompt = f"""Türk finans uzmanı olarak aşağıdaki şirketin finansal verilerini analiz et ve CFO'ya sunulabilecek kalitede Türkçe markdown rapor yaz.
 
 Veriler (TL):
 {json.dumps(payload_for_llm, ensure_ascii=False)}
 
-Lütfen raporu şu başlıklar altında yaz ve MADDELERİ pratik öneri odaklı tut:
+Zorunlu format:
+- Sadece markdown döndür; giriş cümlesi, kod bloğu veya tablo kullanma.
+- Aşağıdaki 6 başlığı aynen ve bu sırayla kullan.
+- Her başlık altında 2-4 kısa madde yaz.
+- Her maddede mümkünse verilen sayısal verilerden en az birine atıf yap.
+- Veri yoksa "veri sınırlı" de; veri uydurma.
+
 ## Güçlü Yönler
 ## Zayıf Yönler
 ## Riskler
@@ -156,9 +219,10 @@ Lütfen raporu şu başlıklar altında yaz ve MADDELERİ pratik öneri odaklı 
 ## Borç/Özkaynak Dengesi
 ## Öneriler
 
-Notlar:
-- Rapor, sayısal verileri yansıtmalı (yaklaşık değerler kabul).
-- Risk ve öneriler, pendingCollections (Bekliyor/Riskli) + borç/özkaynak dengesine dayanmalı.
+Analiz kuralları:
+- Risk ve öneriler özellikle bekleyen/riskli tahsilatlar, banka limit kullanımı, nakit akışı ve borç/özkaynak dengesiyle bağlantılı olmalı.
+- Öneriler uygulanabilir aksiyon gibi yazılmalı: "kim/ne/öncelik" hissi vermeli.
+- Ton: net, profesyonel, jüri demosunda okunabilir; abartılı kesinlik kullanma.
 """
 
     # Ollama çağrısı bazen uzun sürebiliyor; thread join-timeout ile UI/PPTX akışını garantiye alıyoruz.
@@ -171,7 +235,7 @@ Notlar:
             response = _ollama_client.chat(
                 model=OLLAMA_MODEL,
                 messages=[
-                    {"role": "system", "content": "Sen profesyonel bir Türk finansal analistsin. Kısa, net ve yapılandırılmış raporlar yazarsın."},
+                    {"role": "system", "content": "Sen profesyonel bir Türk finansal analistsin. Kısa, net, sayısal veriye dayalı ve aksiyon odaklı raporlar yazarsın."},
                     {"role": "user", "content": prompt},
                 ],
                 think=False,
@@ -187,91 +251,107 @@ Notlar:
     t.start()
     t.join(timeout=OLLAMA_TIMEOUT)
 
+    def _clean_markdown(content: str) -> str:
+        cleaned = re.sub(r"^```(?:markdown)?\s*|\s*```$", "", content.strip(), flags=re.IGNORECASE | re.MULTILINE).strip()
+        first_heading = cleaned.find("## ")
+        if first_heading > 0:
+            cleaned = cleaned[first_heading:].strip()
+        return cleaned
+
     if content_holder["content"]:
-        return content_holder["content"]
+        return _clean_markdown(content_holder["content"])
 
     if err_holder["error"]:
         logger.error(f"Ollama hatası/takılması ({OLLAMA_MODEL}): {err_holder['error']}")
+    else:
+        logger.error(f"Ollama zaman aşımı ({OLLAMA_MODEL}): {OLLAMA_TIMEOUT} saniye içinde yanıt alınamadı")
 
-        # Hesaplanabilir verilerden “gerçekçi” fallback markdown üret
-        net_profit_str = f"{net_profit:,.0f}".replace(",", ".")
-        revenue_str = f"{revenue:,.0f}".replace(",", ".")
-        liquidity_str = f"{liquidity_ratio:.2f}"
-        dte_str = f"{debt_to_equity:.2f}"
+    # Hesaplanabilir verilerden CFO seviyesinde, formatı sabit fallback markdown üret.
+    pending_risk_count = len(risky_pending)
+    net_cash_value = net_cash * 1000000 if abs(net_cash) < 1000 else net_cash
+    highest_bank_text = (
+        f"{highest_bank['name']} bankasında limit kullanım oranı {_pct(highest_bank['ratio'])}"
+        if highest_bank else "Banka limit verisi sınırlı"
+    )
 
-        pending_risk_count = len(risky_pending)
-        risky_share = (risky_total / pending_total) if pending_total > 0 else 0.0
-        net_cash_sign = "pozitif" if net_cash >= 0 else "negatif"
+    strongest = [
+        f"Ciro {_money(revenue)} ve net kâr {_money(net_profit)} seviyesinde; kâr marjı {_pct(profit_margin)} olarak hesaplanıyor.",
+        f"Alacak/borç likidite göstergesi {_ratio(liquidity_ratio)}; tahsilat planı doğru yönetilirse kısa vadeli tampon oluşturabilir.",
+    ]
+    if banks:
+        strongest.append(f"Banka verisi {len(banks)} kurum üzerinden izleniyor; {highest_bank_text}.")
+    if active_projects:
+        strongest.append(f"{len(active_projects)} aktif proje ve toplam {_money(project_total)} proje hacmi büyüme görünümünü destekliyor.")
 
-        strongest = []
-        if profit_margin >= 0.08:
-            strongest.append("Net kâr marjı görece güçlü; kârlılık trendi yönetilebilir seviyededir.")
-        if liquidity_ratio >= 0.3:
-            strongest.append("Alacak/borç dengesi likiditeyi destekliyor; tahsilat planı önemini koruyor.")
-        if not strongest:
-            strongest.append("Finansal büyüklükler sistemde bulunmakta; rapor çıktısı firma verileri üzerinden kurgulanmıştır.")
+    weak = []
+    if pending_total > 0:
+        weak.append(f"Bekleyen tahsilat toplamı {_money(pending_total)}; bu tutar nakit giriş zamanlamasını hassaslaştırıyor.")
+    if risky_total > 0:
+        weak.append(f"Riskli tahsilat tutarı {_money(risky_total)} ve bekleyen tahsilat içindeki payı {_pct(risky_share)}.")
+    if delayed_total > 0:
+        weak.append(f"Gecikmiş tahsilat tutarı {_money(delayed_total)}; tahsilat yaşlandırması düzenli takip edilmeli.")
+    if revenue <= 0:
+        weak.append("Ciro verisi sınırlı; gelir bileşenleri doğrulanmadan performans yorumu zayıf kalır.")
+    if not weak:
+        weak.append("Tahsilat, banka limitleri ve nakit akışı düzenli izlenmezse güçlü görünüm hızla baskılanabilir.")
 
-        weak = []
-        if pending_total > 0:
-            weak.append("Bekleyen tahsilatlar nakit girişini etkileyebilecek büyüklükte; vade planı kritik.")
-        if revenue <= 0:
-            weak.append("Ciro verisi yetersiz görünüyor; gelir bileşenleri doğrulanmalı.")
-        if not weak:
-            weak.append("Nakit akışı ve tahsilat dinamikleri yakından izlenmeli.")
+    risks = []
+    if pending_risk_count > 0:
+        risks.append(f"{pending_risk_count} riskli tahsilat kalemi mevcut; tahsilat aksiyonu gecikirse işletme sermayesi baskısı artar.")
+    if debt_to_equity >= 1.2:
+        risks.append(f"Borç/özkaynak oranı {_ratio(debt_to_equity)}; bu seviye yeni borçlanma kararlarında stres testi gerektirir.")
+    elif debt_to_equity >= 0.8:
+        risks.append(f"Borç/özkaynak oranı {_ratio(debt_to_equity)}; izlenebilir ama limit artışlarında temkinli yaklaşılmalı.")
+    if highest_bank and highest_bank["ratio"] >= 0.75:
+        risks.append(f"{highest_bank['name']} limit kullanımı {_pct(highest_bank['ratio'])}; tek banka yoğunlaşması azaltılmalı.")
+    if not risks:
+        risks.append("Kredi, tahsilat ve proje harcama riskleri dönemsel olarak izlenmeli; mevcut veri kritik alarm üretmiyor.")
 
-        risks = []
-        if pending_risk_count > 0:
-            risks.append(f"{pending_risk_count} kalem tahsilat Riskli görünüyor (riskli tutar payı: %{risky_share*100:.1f}).")
-        if debt_to_equity >= 0.8:
-            risks.append("Borç/özkaynak dengesi baskı oluşturabilir; yeni finansman kararlarında temkinli olunmalı.")
-        if not risks:
-            risks.append("Kredi/likidite riskleri dönemsel olarak takip edilmelidir.")
+    liquidity = [
+        f"Nakit akışı toplam etkisi {_money(net_cash_value)} ve yönü {'pozitif' if net_cash >= 0 else 'negatif'}.",
+        f"Toplam alacak {_money(total_receivable)}, toplam borç {_money(debt)}; likidite oranı {_ratio(liquidity_ratio)}.",
+    ]
+    if maturity:
+        liquidity.append("Vade kırılımı mevcut; 0-30 / 31-60 / 61+ gün bantlarına göre tahsilat önceliği belirlenmeli.")
+    if pending_total > 0:
+        liquidity.append("Bekleyen tahsilatlar için haftalık tahsilat takvimi, nakit çıkış planıyla eşleştirilmeli.")
 
-        liquidity = []
-        liquidity.append(f"Nakit akışı ilk dönemler itibarıyla net nakit akışı {net_cash_sign} görünüyor.")
-        liquidity.append(f"Likidite göstergesi (alacak/borç) yaklaşık {liquidity_str} seviyesinde.")
-        if maturity:
-            liquidity.append("Vade dağılımı alacak yaşlandırmasına göre aksiyonlanmalı; en yoğun bant takip edilmeli.")
+    dte = [
+        f"Borç/özkaynak oranı {_ratio(debt_to_equity)}; borç {_money(debt)}, özkaynak {_money(equity)} seviyesinde.",
+    ]
+    if debt_to_equity > 1.2:
+        dte.append("Oran yüksek olduğu için kısa vadeli borçların vade uzatma veya yeniden yapılandırma fırsatları incelenmeli.")
+    else:
+        dte.append("Oran yönetilebilir aralıkta; yeni finansmanda sabit maliyet ve uzun vade önceliklendirilmeli.")
+    dte.append("Borç servis kapasitesi, tahsilat gerçekleşmeleriyle aylık olarak karşılaştırılmalı.")
 
-        dte = []
-        dte.append(f"Borç/özkaynak oranı yaklaşık {dte_str}.")
-        if debt_to_equity > 1.2:
-            dte.append("Oran yüksek kaldığı sürece borç servis kapasitesi test edilmelidir.")
-        else:
-            dte.append("Oran yönetilebilir; mevcut borçların vadeleri optimize edilebilir.")
+    recs = [
+        "Riskli ve gecikmiş alacaklar için müşteri bazlı tahsilat aksiyon listesi oluşturun; sorumlu ve hedef tarih atayın.",
+        "Banka limit kullanımını kurum bazında dengeleyin; yüksek kullanım oranı olan bankalarda limit veya vade optimizasyonu yapın.",
+        "Nakit akışı projeksiyonunu aylık güncelleyin; baz, kötümser ve tahsilat gecikmesi senaryoları ekleyin.",
+        "Aktif proje harcamalarını tahsilat takvimiyle eşleştirin; nakit açığı oluşan aylarda harcama önceliklerini yeniden sıralayın.",
+    ]
 
-        recs = []
-        if pending_risk_count > 0:
-            recs.append("Riskli alacaklar için müşteri bazlı tahsilat aksiyon planı oluşturun (günlük/haftalık takip).")
-        recs.append("Kredi limit kullanımını banka bazında dengeleyin; limit optimizasyonu hedefleyin.")
-        recs.append("Nakit akışı projeksiyonunu aylık güncelleyin ve senaryo (base/downside) ekleyin.")
-        recs.append("Proje/harcama zamanlamasını tahsilat takvimiyle uyumlayın.")
-
-        return f"""## Güçlü Yönler
-- Ciro yaklaşık {revenue_str} TL, net kâr yaklaşık {net_profit_str} TL seviyesinde.
-- Likidite göstergesi ve finansal büyüklükler firma verileriyle raporlanmıştır.
-
-{os.linesep.join('- ' + s for s in strongest)}
+    return f"""## Güçlü Yönler
+{os.linesep.join('- ' + s for s in strongest[:4])}
 
 ## Zayıf Yönler
-{os.linesep.join('- ' + s for s in weak)}
+{os.linesep.join('- ' + s for s in weak[:4])}
 
 ## Riskler
-{os.linesep.join('- ' + s for s in risks)}
+{os.linesep.join('- ' + s for s in risks[:4])}
 
 ## Likidite Durumu
-{os.linesep.join('- ' + s for s in liquidity)}
+{os.linesep.join('- ' + s for s in liquidity[:4])}
 
 ## Borç/Özkaynak Dengesi
-{os.linesep.join('- ' + s for s in dte)}
+{os.linesep.join('- ' + s for s in dte[:4])}
 
 ## Öneriler
-1. {'2'.join([]) if False else recs[0]}
-2. {recs[1] if len(recs) > 1 else 'Tahsilat ve limit takibini artırın.'}
-3. {recs[2] if len(recs) > 2 else 'Aylık nakit akışı projeksiyonunu güncelleyin.'}
-4. {recs[3] if len(recs) > 3 else 'Alacak yaşlandırmasına göre aksiyon alın.'}
-
-*(AI analizi şu an Ollama ile üretilemedi — fallback kullanıldı: {OLLAMA_MODEL})*"""
+1. {recs[0]}
+2. {recs[1]}
+3. {recs[2]}
+4. {recs[3]}"""
 
 
 def generate_pptx(company_name: str, analysis: str, financial: dict | None = None) -> str:

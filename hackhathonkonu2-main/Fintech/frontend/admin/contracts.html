@@ -5,40 +5,493 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin | Sözleşmeler</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
 </head>
+
 <body data-requires-role="admin">
   <div id="adminPage"></div>
+
   <template id="pageTemplate">
     <section class="grid gap-5 xl:grid-cols-[1fr_320px]">
       <article class="surface">
-        <div class="flex items-center justify-between border-b border-slate-100 p-5">
-          <h2 class="admin-section-title">Aktif Sözleşmeler</h2>
-          <button class="btn btn-primary" id="newContract" type="button"><i data-lucide="plus" class="h-5 w-5"></i> Yeni Sözleşme</button>
+        <div class="flex flex-col gap-3 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between">
+          <h2 class="admin-section-title" id="activeContractsTitle">
+            Aktif Sözleşmeler
+          </h2>
+
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-primary" id="newContract" type="button">
+              <i data-lucide="plus" class="h-5 w-5"></i>
+              <span id="newContractText">Yeni Sözleşme</span>
+            </button>
+
+            <button class="btn btn-secondary" id="exportContracts" type="button">
+              <i data-lucide="download" class="h-5 w-5"></i>
+              <span id="exportContractsText">Dışa Aktar</span>
+            </button>
+          </div>
         </div>
-        <div class="table-wrap"><table class="data-table" id="contractsTable"></table></div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="contractsTable"></table>
+        </div>
       </article>
+
       <aside class="surface p-5">
-        <h2 class="admin-section-title">Bitiş Uyarıları</h2>
+        <h2 class="admin-section-title" id="endWarningsTitle">
+          Bitiş Uyarıları
+        </h2>
+
         <div id="warningList" class="mt-4 grid gap-3"></div>
       </aside>
     </section>
   </template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/admin-layout.js"></script>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
   <script>
-    AdminLayout.render({active:"contracts.html",title:"Sözleşmeler",subtitle:"Aktif sözleşmeler, yenileme ve bitiş uyarıları",content:document.querySelector("#pageTemplate").innerHTML});
-    document.querySelector("#newContract").onclick = () => Toast.show("Demo modunda yeni sözleşme kaydı Firma Detay ekranından yönetilir.", { type: "info" });
-    function near(end){return (new Date(end)-new Date())/(1000*60*60*24)<90}
-    Api.contracts().then(rows=>{
-      document.querySelector("#contractsTable").innerHTML=`<thead><tr><th>Firma</th><th>Tür</th><th>Başlangıç</th><th>Bitiş</th><th>Yenileme</th><th>Bedel</th><th>Durum</th></tr></thead><tbody>${rows.map(r=>`<tr class="${near(r.end)?"log-row-error":""}"><td class="font-black">${r.company}</td><td><span class="badge badge-info">${r.type}</span></td><td>${Utils.formatDate(r.start)}</td><td>${Utils.formatDate(r.end)}</td><td>${Utils.formatDate(r.renewal)}</td><td>${Utils.formatCurrency(r.value)}</td><td><span class="badge ${near(r.end)?"badge-danger":"badge-success"}">${near(r.end)?"Bitiş yaklaşıyor":r.status}</span></td></tr>`).join("")}</tbody>`;
-      document.querySelector("#warningList").innerHTML=rows.filter(r=>near(r.end)).map(r=>`<div class="rounded-xl bg-red-50 p-3"><p class="font-black text-red-700">${r.company}</p><p class="text-sm font-semibold text-red-600">${Utils.formatDate(r.end)} tarihinde bitiyor</p></div>`).join("")||'<div class="empty-state min-h-0"><h3>Kritik bitiş yok</h3><p>Sözleşmeler güvenli aralıkta.</p></div>';
+    let currentRows = [];
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function t(key, fallback = "") {
+      if (!window.I18n) return fallback || key;
+
+      const value = I18n.t(key);
+
+      if (!value || value === key) {
+        return fallback || key;
+      }
+
+      return value;
+    }
+
+    function label(key, trFallback, enFallback) {
+      return t(key, isEnglish() ? enFallback : trFallback);
+    }
+
+    function pageTitle() {
+      return label("contracts.title", "Sözleşmeler", "Contracts");
+    }
+
+    function pageSubtitle() {
+      return label(
+        "contracts.subtitle",
+        "Aktif sözleşmeler, yenileme ve bitiş uyarıları",
+        "Active contracts, renewal dates and status tracking"
+      );
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "contracts.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function removeDuplicateExportButtons() {
+      document.querySelectorAll("button, a").forEach((button) => {
+        if (button.id === "exportContracts") return;
+
+        const cleanText = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (
+          cleanText === "Dışa Aktar" ||
+          cleanText === "Export" ||
+          cleanText === "common.export" ||
+          cleanText === "contracts.export"
+        ) {
+          button.remove();
+        }
+      });
+    }
+
+    function applyPageText() {
+      const activeContractsTitle = document.querySelector("#activeContractsTitle");
+      const newContractText = document.querySelector("#newContractText");
+      const exportContractsText = document.querySelector("#exportContractsText");
+      const endWarningsTitle = document.querySelector("#endWarningsTitle");
+
+      if (activeContractsTitle) {
+        activeContractsTitle.textContent = label(
+          "contracts.activeContracts",
+          "Aktif Sözleşmeler",
+          "Active Contracts"
+        );
+      }
+
+      if (newContractText) {
+        newContractText.textContent = label(
+          "contracts.newContract",
+          "Yeni Sözleşme",
+          "New Contract"
+        );
+      }
+
+      if (exportContractsText) {
+        exportContractsText.textContent = label("common.export", "Dışa Aktar", "Export");
+      }
+
+      if (endWarningsTitle) {
+        endWarningsTitle.textContent = label(
+          "contracts.endWarnings",
+          "Bitiş Uyarıları",
+          "Expiration Alerts"
+        );
+      }
+    }
+
+    function applyPageI18n() {
+      if (window.I18n) {
+        I18n.apply();
+      }
+
+      applyPageText();
+      removeDuplicateExportButtons();
+
+      document.title = `Admin | ${pageTitle()}`;
       lucide.createIcons();
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function near(end) {
+      return (new Date(end) - new Date()) / (1000 * 60 * 60 * 24) < 90;
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch (error) {
+        try {
+          return Utils.formatDate(value);
+        } catch {
+          return value;
+        }
+      }
+    }
+
+    function normalizeContractType(type) {
+      const raw = String(type || "").trim().toLowerCase();
+
+      if (raw === "danışmanlık" || raw === "danismanlik" || raw === "consulting") {
+        return "consulting";
+      }
+
+      if (raw === "analiz" || raw === "analysis") {
+        return "analysis";
+      }
+
+      return raw || "other";
+    }
+
+    function contractTypeLabel(type) {
+      const normalized = normalizeContractType(type);
+
+      if (normalized === "consulting") {
+        return label("contracts.consulting", "Danışmanlık", "Consulting");
+      }
+
+      if (normalized === "analysis") {
+        return label("contracts.analysis", "Analiz", "Analysis");
+      }
+
+      return type || "-";
+    }
+
+    function normalizeStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "aktif" || raw === "active") return "active";
+
+      if (
+        raw === "bitiş yaklaşıyor" ||
+        raw === "bitis yaklasiyor" ||
+        raw === "ending soon"
+      ) {
+        return "endingSoon";
+      }
+
+      return raw || "active";
+    }
+
+    function statusLabel(status, isNear) {
+      if (isNear) {
+        return label("contracts.endingSoon", "Bitiş yaklaşıyor", "Ending soon");
+      }
+
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "active") {
+        return label("common.active", "Aktif", "Active");
+      }
+
+      return status || "-";
+    }
+
+    function renderTable(rows) {
+      const table = document.querySelector("#contractsTable");
+
+      if (!table) return;
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>${safeText(label("common.company", "Firma", "Company"))}</th>
+            <th>${safeText(label("contracts.contractType", "Tür", "Type"))}</th>
+            <th>${safeText(label("contracts.startDate", "Başlangıç", "Start"))}</th>
+            <th>${safeText(label("contracts.endDate", "Bitiş", "End"))}</th>
+            <th>${safeText(label("contracts.renewal", "Yenileme", "Renewal"))}</th>
+            <th>${safeText(label("contracts.value", "Bedel", "Value"))}</th>
+            <th>${safeText(label("common.status", "Durum", "Status"))}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows.map((row) => {
+            const isNear = near(row.end);
+
+            return `
+              <tr class="${isNear ? "log-row-error" : ""}">
+                <td class="font-black">${safeText(row.company)}</td>
+                <td>
+                  <span class="badge badge-info">
+                    ${safeText(contractTypeLabel(row.type))}
+                  </span>
+                </td>
+                <td>${safeText(formatDate(row.start))}</td>
+                <td>${safeText(formatDate(row.end))}</td>
+                <td>${safeText(formatDate(row.renewal))}</td>
+                <td>${safeText(Utils.formatCurrency(row.value))}</td>
+                <td>
+                  <span class="badge ${isNear ? "badge-danger" : "badge-success"}">
+                    ${safeText(statusLabel(row.status, isNear))}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    function renderWarnings(rows) {
+      const warningList = document.querySelector("#warningList");
+
+      if (!warningList) return;
+
+      const warningRows = rows.filter((row) => near(row.end));
+
+      if (!warningRows.length) {
+        warningList.innerHTML = `
+          <div class="empty-state min-h-0">
+            <h3>${safeText(label("contracts.noCriticalEnd", "Kritik bitiş yok", "No critical expiration"))}</h3>
+            <p>${safeText(label("contracts.safeRange", "Sözleşmeler güvenli aralıkta.", "Contracts are within a safe range."))}</p>
+          </div>
+        `;
+
+        applyPageI18n();
+        return;
+      }
+
+      warningList.innerHTML = warningRows.map((row) => `
+        <div class="rounded-xl bg-red-50 p-3">
+          <p class="font-black text-red-700">${safeText(row.company)}</p>
+          <p class="text-sm font-semibold text-red-600">
+            ${
+              isEnglish()
+                ? `${safeText(label("contracts.endsOn", "tarihinde bitiyor", "ends on"))} ${safeText(formatDate(row.end))}`
+                : `${safeText(formatDate(row.end))} ${safeText(label("contracts.endsOn", "tarihinde bitiyor", "ends on"))}`
+            }
+          </p>
+        </div>
+      `).join("");
+
+      applyPageI18n();
+    }
+
+   function createDemoContractsFromCompanies() {
+  const companies = Array.isArray(MockData.companies) ? MockData.companies : [];
+
+  return companies.map((company, index) => {
+    const start = company.contractStart || "2026-01-01";
+    const end = company.contractEnd || `2026-${String(10 + index).padStart(2, "0")}-01`;
+
+    const endDate = new Date(end);
+    const renewalDate = new Date(endDate);
+    renewalDate.setDate(renewalDate.getDate() - 30);
+
+    return {
+      id: `contract-${company.id || index}`,
+      company: company.name || `Firma ${index + 1}`,
+      type: company.contractType || "Analiz",
+      start,
+      end,
+      renewal: renewalDate.toISOString().slice(0, 10),
+      value: Number(company.contractValue || company.actualTurnover * 0.012 || 125000),
+      status: company.status || "Aktif"
+    };
+  });
+}
+
+async function load() {
+  try {
+    let rows = [];
+
+    if (Api.contracts) {
+      rows = await Api.contracts();
+    }
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      rows = Array.isArray(MockData.contracts) ? MockData.contracts : [];
+    }
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      rows = createDemoContractsFromCompanies();
+    }
+
+    currentRows = rows;
+
+    renderTable(currentRows);
+    renderWarnings(currentRows);
+  } catch (error) {
+    console.error("Sözleşmeler yüklenirken hata oluştu:", error);
+
+    currentRows = createDemoContractsFromCompanies();
+
+    renderTable(currentRows);
+    renderWarnings(currentRows);
+
+    Toast.show(label(
+      "contracts.fallbackToast",
+      "Sözleşme verisi demo firmalardan oluşturuldu.",
+      "Contract data was generated from demo companies."
+    ), {
+      type: "info",
+      title: label("common.info", "Bilgi", "Info")
     });
+  }
+}
+    function bindEvents() {
+      const newContract = document.querySelector("#newContract");
+      const exportContracts = document.querySelector("#exportContracts");
+
+      if (newContract) {
+        newContract.addEventListener("click", () => {
+          Toast.show(label(
+            "contracts.newContractToast",
+            "Demo modunda yeni sözleşme kaydı Firma Detay ekranından yönetilir.",
+            "In demo mode, new contract records are managed from the Company Detail screen."
+          ), {
+            type: "info"
+          });
+        });
+      }
+
+      if (exportContracts) {
+        exportContracts.addEventListener("click", () => {
+          if (!Array.isArray(currentRows) || currentRows.length === 0) {
+            Toast.show(label(
+              "contracts.emptyExportToast",
+              "Dışa aktarılacak sözleşme kaydı bulunamadı.",
+              "No contract records available to export."
+            ), {
+              type: "warning",
+              title: label("contracts.emptyExportTitle", "Boş kayıt", "Empty record")
+            });
+
+            return;
+          }
+
+          Export.csv("pro-sicht-sozlesmeler.csv", currentRows);
+        });
+      }
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        bindEvents();
+        renderTable(currentRows);
+        renderWarnings(currentRows);
+        applyPageI18n();
+      };
+    }
+
+    bindEvents();
+    applyPageI18n();
+    load();
   </script>
 </body>
 </html>

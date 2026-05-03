@@ -5,84 +5,267 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin | Dashboard</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config = { theme: { extend: { colors: { primary: '#2DBE8E', 'primary-dark': '#1F8F6A', 'text-dark': '#1E3A46', 'text-secondary': '#4A4A4A', 'bg-main': '#F8FAFB', 'bg-alt': '#F2F2F2' } } } };</script>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
 </head>
+
 <body data-requires-role="admin">
   <div class="admin-shell">
     <aside class="admin-sidebar">
-      <a class="admin-logo" href="dashboard.html"><img src="../assets/logo-fullAcik.png.png" alt="Pro Sicht" data-logo="full" data-logo-base="../assets/"></a>
+      <a class="admin-logo" href="dashboard.html">
+        <img src="../assets/logo-fullAcik.png.png" alt="Pro Sicht" data-logo="full" data-logo-base="../assets/">
+      </a>
+
       <nav class="admin-nav" aria-label="Admin menü">
-        <a data-nav href="dashboard.html"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
-        <p class="nav-group-title">Firmalar</p>
-        <a data-nav href="companies.html"><i data-lucide="building-2"></i><span>Tümü</span></a>
-        <a data-nav href="pending-companies.html"><i data-lucide="user-check"></i><span>Onay Bekleyenler</span></a>
-        <a data-nav href="groups.html"><i data-lucide="network"></i><span>Gruplar</span></a>
-        <p class="nav-group-title">Finansal Yönetim</p>
-        <a data-nav href="financial-report.html"><i data-lucide="chart-no-axes-combined"></i><span>Finansal Rapor</span></a>
-        <a data-nav href="financial-status.html"><i data-lucide="activity"></i><span>Finansal Durum</span></a>
-        <a data-nav href="investment.html"><i data-lucide="landmark"></i><span>Yatırım</span></a>
-        <a data-nav href="presentation.html"><i data-lucide="presentation"></i><span>On Sunum</span></a>
-        <p class="nav-group-title">Mali Yapımız</p>
-        <a data-nav href="our-companies.html"><i data-lucide="briefcase-business"></i><span>Firmalarımız</span></a>
-        <a data-nav href="contracts.html"><i data-lucide="file-signature"></i><span>Sözleşmeler</span></a>
-        <a data-nav href="subscriptions.html"><i data-lucide="receipt"></i><span>Abonelik</span></a>
-        <a data-nav href="financial-process.html"><i data-lucide="workflow"></i><span>Finansal Süreç</span></a>
-        <a data-nav href="premium-requests.html"><i data-lucide="gem"></i><span>Premium Talepler</span></a>
-        <a data-nav href="logs.html"><i data-lucide="scroll-text"></i><span>Loglar</span></a>
-        <a data-nav href="settings.html"><i data-lucide="settings"></i><span>Ayarlar</span></a>
+        <a data-nav href="dashboard.html" class="is-active">
+          <i data-lucide="layout-dashboard"></i>
+          <span id="navDashboard">Dashboard</span>
+        </a>
+
+        <p class="nav-group-title" id="navCompaniesGroup">Firmalar</p>
+
+        <a data-nav href="companies.html">
+          <i data-lucide="building-2"></i>
+          <span id="navAllCompanies">Tümü</span>
+        </a>
+
+        <a data-nav href="pending-companies.html">
+          <i data-lucide="user-check"></i>
+          <span id="navPendingCompanies">Onay Bekleyenler</span>
+        </a>
+
+        <a data-nav href="groups.html">
+          <i data-lucide="network"></i>
+          <span id="navGroups">Gruplar</span>
+        </a>
+
+        <p class="nav-group-title" id="navFinancialManagement">Finansal Yönetim</p>
+
+        <a data-nav href="financial-report.html">
+          <i data-lucide="chart-no-axes-combined"></i>
+          <span id="navFinancialReport">Finansal Rapor</span>
+        </a>
+
+        <a data-nav href="financial-status.html">
+          <i data-lucide="activity"></i>
+          <span id="navFinancialStatus">Finansal Durum</span>
+        </a>
+
+        <a data-nav href="investment.html">
+          <i data-lucide="landmark"></i>
+          <span id="navInvestment">Yatırım</span>
+        </a>
+
+        <a data-nav href="presentation.html">
+          <i data-lucide="presentation"></i>
+          <span id="navPresentation">On Sunum</span>
+        </a>
+
+        <p class="nav-group-title" id="navOurFinancialStructure">Mali Yapımız</p>
+
+        <a data-nav href="our-companies.html">
+          <i data-lucide="briefcase-business"></i>
+          <span id="navOurCompanies">Firmalarımız</span>
+        </a>
+
+        <a data-nav href="contracts.html">
+          <i data-lucide="file-signature"></i>
+          <span id="navContracts">Sözleşmeler</span>
+        </a>
+
+        <a data-nav href="subscriptions.html">
+          <i data-lucide="receipt"></i>
+          <span id="navSubscriptions">Abonelik</span>
+        </a>
+
+        <a data-nav href="financial-process.html">
+          <i data-lucide="workflow"></i>
+          <span id="navFinancialProcess">Finansal Süreç</span>
+        </a>
+
+        <a data-nav href="premium-requests.html">
+          <i data-lucide="gem"></i>
+          <span id="navPremiumRequests">Premium Talepler</span>
+        </a>
+
+        <a data-nav href="logs.html">
+          <i data-lucide="scroll-text"></i>
+          <span id="navLogs">Loglar</span>
+        </a>
+
+        <a data-nav href="settings.html">
+          <i data-lucide="settings"></i>
+          <span id="navSettings">Ayarlar</span>
+        </a>
       </nav>
+
       <div class="admin-footer flex items-center justify-between gap-3">
-        <div class="user-meta min-w-0"><p class="truncate text-sm font-black" data-current-user>Admin</p><p class="text-xs text-white/55">Yönetici</p></div>
-        <button class="btn btn-ghost icon-btn text-white" data-logout title="Çıkış"><i data-lucide="log-out"></i></button>
+        <div class="user-meta min-w-0">
+          <p class="truncate text-sm font-black" data-current-user>Admin</p>
+          <p class="text-xs text-white/55" id="adminRoleText">Yönetici</p>
+        </div>
+
+        <button class="btn btn-ghost icon-btn text-white" data-logout id="logoutBtn" title="Çıkış">
+          <i data-lucide="log-out"></i>
+        </button>
       </div>
     </aside>
 
     <div class="admin-main">
       <header class="admin-header">
         <div>
-          <div class="mb-2"><span class="demo-banner">Demo verisi - gerçek mali veri değildir</span></div>
-          <h1 class="text-2xl font-black text-text-dark">Dashboard</h1>
-          <p class="text-sm font-medium text-text-secondary">KPI, gelir trendi ve operasyon özeti</p>
+          <div class="mb-2">
+            <span class="demo-banner" id="demoBanner">Demo verisi - gerçek mali veri değildir</span>
+          </div>
+
+          <h1 class="text-2xl font-black text-text-dark" id="pageTitle">Dashboard</h1>
+          <p class="text-sm font-medium text-text-secondary" id="pageSubtitle">KPI, gelir trendi ve operasyon özeti</p>
         </div>
+
         <div class="flex items-center gap-2">
-          <div class="relative"><button class="btn btn-secondary icon-btn relative" data-notification-button title="Bildirimler"><i data-lucide="bell"></i><span class="absolute -right-1 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-black text-white" data-notification-count>0</span></button></div>
-          <button class="btn btn-secondary" id="langToggle" type="button"><span data-lang-toggle>TR</span></button>
-          <button class="btn btn-secondary icon-btn" data-theme-toggle title="Tema"><i data-lucide="moon"></i></button>
+          <div class="relative">
+            <button class="btn btn-secondary icon-btn relative" data-notification-button id="notificationBtn" title="Bildirimler">
+              <i data-lucide="bell"></i>
+              <span class="absolute -right-1 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-black text-white" data-notification-count>0</span>
+            </button>
+          </div>
+
+          <button class="btn btn-secondary" id="langToggle" type="button">
+            <span data-lang-toggle>TR</span>
+          </button>
+
+          <button class="btn btn-secondary icon-btn" data-theme-toggle id="themeBtn" title="Tema">
+            <i data-lucide="moon"></i>
+          </button>
         </div>
       </header>
 
       <main class="admin-content">
         <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" id="kpiGrid"></section>
 
-        <section class="mt-5 grid gap-5 xl:grid-cols-2">
+        <section class="mt-5 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
           <article class="surface p-5">
-            <div class="mb-4 flex items-center justify-between"><h2 class="admin-section-title">Aylık Gelir Trendi</h2><span class="badge badge-success">Son 12 ay</span></div>
-            <div class="h-80"><canvas id="revenueChart"></canvas></div>
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 class="admin-section-title" id="revenueTrendTitle">Aylık Gelir Trendi</h2>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="revenueTrendText">Son 12 aylık gelir hareketi</p>
+              </div>
+
+              <span class="badge badge-success" id="last12MonthsBadge">Son 12 ay</span>
+            </div>
+
+            <div class="h-80">
+              <canvas id="revenueChart"></canvas>
+            </div>
           </article>
+
           <article class="surface p-5">
-            <div class="mb-4 flex items-center justify-between"><h2 class="admin-section-title">Sözleşme Türü Dağılımı</h2><span class="badge badge-info">Portföy</span></div>
-            <div class="h-80"><canvas id="contractChart"></canvas></div>
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 class="admin-section-title" id="contractDistributionTitle">Sözleşme Türü Dağılımı</h2>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="contractDistributionText">Portföy içindeki sözleşme kırılımı</p>
+              </div>
+
+              <span class="badge badge-info" id="portfolioBadge">Portföy</span>
+            </div>
+
+            <div class="h-80">
+              <canvas id="contractChart"></canvas>
+            </div>
           </article>
         </section>
 
         <section class="mt-5 grid gap-5 xl:grid-cols-3">
-          <article class="surface p-5 xl:col-span-1">
-            <h2 class="admin-section-title mb-4">Son Aktiviteler</h2>
-            <div id="activityList" class="grid gap-3"></div>
-          </article>
           <article class="surface p-5">
-            <div class="mb-4 flex items-center justify-between"><h2 class="admin-section-title">Premium Talepler</h2><a class="text-sm font-black text-primary-dark" href="premium-requests.html">Tümünü gör</a></div>
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="admin-section-title" id="operationSummaryTitle">Operasyon Özeti</h2>
+              <span class="badge badge-success" id="liveBadge">Canlı demo</span>
+            </div>
+
+            <div id="operationSummary" class="grid gap-3"></div>
+          </article>
+
+          <article class="surface p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="admin-section-title" id="premiumRequestsTitle">Premium Talepler</h2>
+              <a class="text-sm font-black text-primary-dark" href="premium-requests.html" id="seeAllPremiumText">Tümünü gör</a>
+            </div>
+
             <div id="premiumList" class="grid gap-3"></div>
           </article>
+
           <article class="surface p-5">
-            <div class="mb-4 flex items-center justify-between"><h2 class="admin-section-title">Onay Bekleyen Firmalar</h2><a class="text-sm font-black text-primary-dark" href="pending-companies.html">İncele</a></div>
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="admin-section-title" id="pendingCompaniesTitle">Onay Bekleyen Firmalar</h2>
+              <a class="text-sm font-black text-primary-dark" href="pending-companies.html" id="reviewPendingText">İncele</a>
+            </div>
+
             <div id="pendingList" class="grid gap-3"></div>
+          </article>
+        </section>
+
+        <section class="mt-5 grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
+          <article class="surface p-5">
+            <h2 class="admin-section-title mb-4" id="quickActionsTitle">Hızlı Aksiyonlar</h2>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <a class="rounded-2xl bg-bg-main p-4 transition hover:-translate-y-1 hover:shadow-lg" href="companies.html">
+                <i data-lucide="building-2" class="h-7 w-7 text-primary-dark"></i>
+                <p class="mt-3 font-black text-text-dark" id="quickCompaniesTitle">Firma yönetimi</p>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="quickCompaniesText">CRUD ve filtreleme</p>
+              </a>
+
+              <a class="rounded-2xl bg-bg-main p-4 transition hover:-translate-y-1 hover:shadow-lg" href="financial-report.html">
+                <i data-lucide="chart-no-axes-combined" class="h-7 w-7 text-primary-dark"></i>
+                <p class="mt-3 font-black text-text-dark" id="quickReportTitle">Finansal rapor</p>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="quickReportText">AI analiz üret</p>
+              </a>
+
+              <a class="rounded-2xl bg-bg-main p-4 transition hover:-translate-y-1 hover:shadow-lg" href="premium-requests.html">
+                <i data-lucide="gem" class="h-7 w-7 text-primary-dark"></i>
+                <p class="mt-3 font-black text-text-dark" id="quickPremiumTitle">Premium onay</p>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="quickPremiumText">Talepleri yönet</p>
+              </a>
+
+              <a class="rounded-2xl bg-bg-main p-4 transition hover:-translate-y-1 hover:shadow-lg" href="logs.html">
+                <i data-lucide="scroll-text" class="h-7 w-7 text-primary-dark"></i>
+                <p class="mt-3 font-black text-text-dark" id="quickLogsTitle">Sistem logları</p>
+                <p class="mt-1 text-sm font-semibold text-text-secondary" id="quickLogsText">Aktiviteleri izle</p>
+              </a>
+            </div>
+          </article>
+
+          <article class="surface p-5">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <h2 class="admin-section-title" id="recentActivitiesTitle">Son Aktiviteler</h2>
+              <span class="badge badge-info" id="latestBadge">Son kayıtlar</span>
+            </div>
+
+            <div id="activityList" class="grid gap-3"></div>
           </article>
         </section>
       </main>
@@ -98,30 +281,545 @@
   <script src="../js/charts.js"></script>
   <script src="../js/theme-toggle.js"></script>
   <script src="../js/notifications.js"></script>
+  <script src="../js/i18n-locales.js"></script>
   <script src="../js/i18n.js"></script>
+
   <script>
-    const kpiMeta = [
-      ["totalCompanies", "Toplam Firma", "Geçen aya göre", "building-2"],
-      ["activeContracts", "Aktif Sözleşme", "Bitişi yaklaşan: ", "file-check-2"],
-      ["pendingCollection", "Bekleyen Tahsilat", "Tahsilat havuzu", "wallet-cards"],
-      ["monthlyRevenue", "Aylık Gelir", "Trend", "trending-up"]
-    ];
-    Api.dashboard().then((data) => {
-      const kpiGrid = document.querySelector("#kpiGrid");
-      kpiGrid.innerHTML = kpiMeta.map(([key, title, desc, icon]) => {
-        const value = key.includes("Collection") || key.includes("Revenue") ? Utils.formatCurrency(data.kpis[key]) : Utils.formatNumber(data.kpis[key]);
-        const sub = key === "totalCompanies" ? `%${data.kpis.companyGrowth} artış` : key === "activeContracts" ? `${desc}${data.kpis.contractsExpiringSoon}` : key === "monthlyRevenue" ? `%${data.kpis.revenueTrend} yukarı` : desc;
-        return `<article class="surface kpi-card"><div class="relative z-10 flex items-start justify-between"><div><p class="text-sm font-black text-text-secondary">${title}</p><p class="mt-3 text-3xl font-black text-text-dark">${value}</p><p class="mt-3 text-sm font-bold text-primary-dark">${sub}</p></div><div class="kpi-icon"><i data-lucide="${icon}"></i></div></div></article>`;
-      }).join("");
-      Charts.line(document.querySelector("#revenueChart"), data.revenueTrend.labels, data.revenueTrend.values, "Gelir");
-      Charts.doughnut(document.querySelector("#contractChart"), data.contractDistribution.labels, data.contractDistribution.values);
-      document.querySelector("#activityList").innerHTML = data.recentActivities.map((item) => `<div class="rounded-xl bg-bg-main p-3"><p class="font-black text-text-dark">${item.action}</p><p class="mt-1 text-xs font-semibold text-text-secondary">${item.user} · ${Utils.formatDate(item.time)}</p></div>`).join("");
-      document.querySelector("#premiumList").innerHTML = data.premiumRequests.slice(0, 5).map((item) => `<div class="flex items-center justify-between gap-3 rounded-xl bg-bg-main p-3"><div><p class="font-black">${item.company}</p><p class="text-xs font-semibold text-text-secondary">${item.packageName}</p></div><span class="badge badge-warning">${item.status}</span></div>`).join("");
-      document.querySelector("#pendingList").innerHTML = data.pendingCompanies.slice(0, 5).map((item) => `<div class="rounded-xl bg-bg-main p-3"><p class="font-black">${item.name}</p><p class="text-xs font-semibold text-text-secondary">${item.contactName} · ${Utils.formatDate(item.createdAt)}</p></div>`).join("");
+    let currentDashboardData = null;
+    let revenueChartInstance = null;
+    let contractChartInstance = null;
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function L(tr, en) {
+      return isEnglish() ? en : tr;
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function setText(id, tr, en) {
+      const node = document.querySelector("#" + id);
+      if (node) node.textContent = L(tr, en);
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) return Utils.formatDate(value);
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch {
+        return Utils.formatDate(value);
+      }
+    }
+
+    function formatMoney(value) {
+      try {
+        return Utils.formatCurrency(Number(value || 0));
+      } catch {
+        return new Intl.NumberFormat("tr-TR", {
+          style: "currency",
+          currency: "TRY",
+          maximumFractionDigits: 0
+        }).format(Number(value || 0));
+      }
+    }
+
+    function translateStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "bekliyor" || raw === "pending") return L("Bekliyor", "Pending");
+      if (raw === "onaylandı" || raw === "onaylandi" || raw === "approved") return L("Onaylandı", "Approved");
+      if (raw === "reddedildi" || raw === "rejected") return L("Reddedildi", "Rejected");
+      if (raw === "aktif" || raw === "active") return L("Aktif", "Active");
+      if (raw === "pasif" || raw === "passive") return L("Pasif", "Passive");
+
+      return status || "-";
+    }
+
+    function translateAction(action) {
+      const raw = String(action || "");
+
+      const map = {
+        "premium.approve": L("premium.onay", "premium.approve"),
+        "premium.reject": L("premium.red", "premium.reject"),
+        "invoice.demo_create": L("fatura.demo_oluştur", "invoice.demo_create"),
+        "company.create": L("firma.oluştur", "company.create"),
+        "company.update": L("firma.güncelle", "company.update"),
+        "company.delete": L("firma.sil", "company.delete")
+      };
+
+      return map[raw] || raw;
+    }
+
+    function translateContractLabel(label) {
+      const raw = String(label || "").trim().toLowerCase();
+
+      if (raw === "rapor" || raw === "report") return L("Rapor", "Report");
+      if (raw === "analiz" || raw === "analysis") return L("Analiz", "Analysis");
+      if (raw === "sistem" || raw === "system") return L("Sistem", "System");
+      if (raw === "danışmanlık" || raw === "danismanlik" || raw === "consulting") return L("Danışmanlık", "Consulting");
+      if (raw === "diğer" || raw === "diger" || raw === "other") return L("Diğer", "Other");
+
+      return label;
+    }
+
+    function translateMonth(label) {
+      if (!isEnglish()) return label;
+
+      const map = {
+        "Oca": "Jan",
+        "Şub": "Feb",
+        "Mar": "Mar",
+        "Nis": "Apr",
+        "May": "May",
+        "Haz": "Jun",
+        "Tem": "Jul",
+        "Ağu": "Aug",
+        "Eyl": "Sep",
+        "Eki": "Oct",
+        "Kas": "Nov",
+        "Ara": "Dec"
+      };
+
+      return map[label] || label;
+    }
+
+    function chartTextColor() {
+      const dark =
+        document.body.classList.contains("dark") ||
+        document.documentElement.classList.contains("dark") ||
+        document.body.dataset.theme === "dark" ||
+        document.documentElement.dataset.theme === "dark";
+
+      return dark ? "#F8FAFC" : "#1E3A46";
+    }
+
+    function applyStaticTexts() {
+      document.documentElement.lang = isEnglish() ? "en" : "tr";
+      document.title = `Admin | ${L("Dashboard", "Dashboard")}`;
+
+      setText("demoBanner", "Demo verisi - gerçek mali veri değildir", "Demo data - not real financial data");
+      setText("pageTitle", "Dashboard", "Dashboard");
+      setText("pageSubtitle", "KPI, gelir trendi ve operasyon özeti", "KPIs, revenue trend and operations summary");
+
+      setText("revenueTrendTitle", "Aylık Gelir Trendi", "Monthly Revenue Trend");
+      setText("revenueTrendText", "Son 12 aylık gelir hareketi", "Revenue movement over the last 12 months");
+      setText("last12MonthsBadge", "Son 12 ay", "Last 12 months");
+
+      setText("contractDistributionTitle", "Sözleşme Türü Dağılımı", "Contract Type Distribution");
+      setText("contractDistributionText", "Portföy içindeki sözleşme kırılımı", "Contract breakdown in the portfolio");
+      setText("portfolioBadge", "Portföy", "Portfolio");
+
+      setText("operationSummaryTitle", "Operasyon Özeti", "Operations Summary");
+      setText("liveBadge", "Canlı demo", "Live demo");
+
+      setText("premiumRequestsTitle", "Premium Talepler", "Premium Requests");
+      setText("seeAllPremiumText", "Tümünü gör", "View all");
+
+      setText("pendingCompaniesTitle", "Onay Bekleyen Firmalar", "Pending Companies");
+      setText("reviewPendingText", "İncele", "Review");
+
+      setText("quickActionsTitle", "Hızlı Aksiyonlar", "Quick Actions");
+      setText("quickCompaniesTitle", "Firma yönetimi", "Company Management");
+      setText("quickCompaniesText", "CRUD ve filtreleme", "CRUD and filtering");
+      setText("quickReportTitle", "Finansal rapor", "Financial Report");
+      setText("quickReportText", "AI analiz üret", "Generate AI analysis");
+      setText("quickPremiumTitle", "Premium onay", "Premium Approval");
+      setText("quickPremiumText", "Talepleri yönet", "Manage requests");
+      setText("quickLogsTitle", "Sistem logları", "System Logs");
+      setText("quickLogsText", "Aktiviteleri izle", "Track activities");
+
+      setText("recentActivitiesTitle", "Son Aktiviteler", "Recent Activities");
+      setText("latestBadge", "Son kayıtlar", "Latest records");
+
+      setText("navDashboard", "Dashboard", "Dashboard");
+      setText("navCompaniesGroup", "Firmalar", "Companies");
+      setText("navAllCompanies", "Tümü", "All");
+      setText("navPendingCompanies", "Onay Bekleyenler", "Pending Approvals");
+      setText("navGroups", "Gruplar", "Groups");
+      setText("navFinancialManagement", "Finansal Yönetim", "Financial Management");
+      setText("navFinancialReport", "Finansal Rapor", "Financial Report");
+      setText("navFinancialStatus", "Finansal Durum", "Financial Status");
+      setText("navInvestment", "Yatırım", "Investment");
+      setText("navPresentation", "On Sunum", "Pre-Presentation");
+      setText("navOurFinancialStructure", "Mali Yapımız", "Our Financial Structure");
+      setText("navOurCompanies", "Firmalarımız", "Our Companies");
+      setText("navContracts", "Sözleşmeler", "Contracts");
+      setText("navSubscriptions", "Abonelik", "Subscription");
+      setText("navFinancialProcess", "Finansal Süreç", "Financial Process");
+      setText("navPremiumRequests", "Premium Talepler", "Premium Requests");
+      setText("navLogs", "Loglar", "Logs");
+      setText("navSettings", "Ayarlar", "Settings");
+      setText("adminRoleText", "Yönetici", "Administrator");
+
+      document.querySelector("#notificationBtn")?.setAttribute("title", L("Bildirimler", "Notifications"));
+      document.querySelector("#themeBtn")?.setAttribute("title", L("Tema", "Theme"));
+      document.querySelector("#logoutBtn")?.setAttribute("title", L("Çıkış", "Logout"));
+
+      document.querySelectorAll("[data-lang-toggle]").forEach((node) => {
+        node.textContent = isEnglish() ? "EN" : "TR";
+      });
+
       lucide.createIcons();
+    }
+
+    function buildKpis(data) {
+      const kpis = data.kpis || {};
+
+      return [
+        {
+          key: "totalCompanies",
+          title: L("Toplam Firma", "Total Companies"),
+          value: Utils.formatNumber(kpis.totalCompanies || 0),
+          sub: L(`%${kpis.companyGrowth || 0} artış`, `${kpis.companyGrowth || 0}% growth`),
+          icon: "building-2",
+          color: "success"
+        },
+        {
+          key: "activeContracts",
+          title: L("Aktif Sözleşme", "Active Contracts"),
+          value: Utils.formatNumber(kpis.activeContracts || 0),
+          sub: L(`Bitişi yaklaşan: ${kpis.contractsExpiringSoon || 0}`, `Expiring soon: ${kpis.contractsExpiringSoon || 0}`),
+          icon: "file-check-2",
+          color: "info"
+        },
+        {
+          key: "pendingCollection",
+          title: L("Bekleyen Tahsilat", "Pending Collections"),
+          value: formatMoney(kpis.pendingCollection || 0),
+          sub: L("Tahsilat havuzu", "Collection pool"),
+          icon: "wallet-cards",
+          color: "warning"
+        },
+        {
+          key: "monthlyRevenue",
+          title: L("Aylık Gelir", "Monthly Revenue"),
+          value: formatMoney(kpis.monthlyRevenue || 0),
+          sub: L(`%${kpis.revenueTrend || 0} yukarı`, `${kpis.revenueTrend || 0}% up`),
+          icon: "trending-up",
+          color: "success"
+        }
+      ];
+    }
+
+    function renderKpis(data) {
+      const kpiGrid = document.querySelector("#kpiGrid");
+
+      kpiGrid.innerHTML = buildKpis(data).map((item) => `
+        <article class="surface kpi-card">
+          <div class="relative z-10 flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-black text-text-secondary">${safeText(item.title)}</p>
+              <p class="mt-3 text-3xl font-black text-text-dark">${safeText(item.value)}</p>
+              <p class="mt-3 text-sm font-bold text-primary-dark">${safeText(item.sub)}</p>
+            </div>
+
+            <div class="kpi-icon">
+              <i data-lucide="${item.icon}"></i>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderCharts(data) {
+      const color = chartTextColor();
+
+      if (revenueChartInstance) revenueChartInstance.destroy();
+      if (contractChartInstance) contractChartInstance.destroy();
+
+      const revenueLabels = (data.revenueTrend?.labels || []).map(translateMonth);
+      const revenueValues = data.revenueTrend?.values || [];
+
+      const revenueCanvas = document.querySelector("#revenueChart");
+      revenueChartInstance = new Chart(revenueCanvas, {
+        type: "line",
+        data: {
+          labels: revenueLabels,
+          datasets: [{
+            label: L("Gelir", "Revenue"),
+            data: revenueValues,
+            tension: 0.35,
+            fill: true,
+            borderWidth: 4,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color,
+                font: { weight: "bold" }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color,
+                font: { weight: "bold" }
+              },
+              grid: { color: "rgba(148, 163, 184, 0.18)" }
+            },
+            y: {
+              ticks: {
+                color,
+                font: { weight: "bold" },
+                callback: (value) => {
+                  if (value >= 1000000) return `${value / 1000000}M`;
+                  if (value >= 1000) return `${value / 1000}K`;
+                  return value;
+                }
+              },
+              grid: { color: "rgba(148, 163, 184, 0.18)" }
+            }
+          }
+        }
+      });
+
+      const contractCanvas = document.querySelector("#contractChart");
+      contractChartInstance = new Chart(contractCanvas, {
+        type: "doughnut",
+        data: {
+          labels: (data.contractDistribution?.labels || []).map(translateContractLabel),
+          datasets: [{
+            data: data.contractDistribution?.values || [],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color,
+                font: { weight: "bold" }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderOperationSummary(data) {
+      const kpis = data.kpis || {};
+      const premiumCount = Array.isArray(data.premiumRequests) ? data.premiumRequests.length : 0;
+      const pendingCompanyCount = Array.isArray(data.pendingCompanies) ? data.pendingCompanies.length : 0;
+
+      const rows = [
+        {
+          label: L("Bitişi yaklaşan sözleşme", "Contracts expiring soon"),
+          value: kpis.contractsExpiringSoon || 0,
+          icon: "file-warning",
+          badge: L("Takip", "Tracking")
+        },
+        {
+          label: L("Premium talep", "Premium requests"),
+          value: premiumCount,
+          icon: "gem",
+          badge: L("Onay", "Approval")
+        },
+        {
+          label: L("Onay bekleyen firma", "Pending companies"),
+          value: pendingCompanyCount,
+          icon: "user-check",
+          badge: L("İnceleme", "Review")
+        },
+        {
+          label: L("Gelir trendi", "Revenue trend"),
+          value: `%${kpis.revenueTrend || 0}`,
+          icon: "trending-up",
+          badge: L("Yukarı", "Up")
+        }
+      ];
+
+      document.querySelector("#operationSummary").innerHTML = rows.map((row) => `
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-bg-main p-4">
+          <div class="flex items-center gap-3">
+            <div class="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-400/15 text-primary-dark">
+              <i data-lucide="${row.icon}" class="h-5 w-5"></i>
+            </div>
+
+            <div>
+              <p class="font-black text-text-dark">${safeText(row.label)}</p>
+              <p class="text-xs font-semibold text-text-secondary">${safeText(row.badge)}</p>
+            </div>
+          </div>
+
+          <p class="text-xl font-black text-text-dark">${safeText(row.value)}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderActivities(data) {
+      const list = document.querySelector("#activityList");
+      const items = Array.isArray(data.recentActivities) ? data.recentActivities.slice(0, 8) : [];
+
+      if (!items.length) {
+        list.innerHTML = emptyState(L("Aktivite yok", "No activity"), L("Yeni işlemler burada listelenir.", "New actions will be listed here."));
+        return;
+      }
+
+      list.innerHTML = items.map((item) => `
+        <div class="rounded-xl bg-bg-main p-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-black text-text-dark">${safeText(translateAction(item.action))}</p>
+              <p class="mt-1 text-xs font-semibold text-text-secondary">
+                ${safeText(item.user)} · ${safeText(formatDate(item.time))}
+              </p>
+            </div>
+
+            <span class="badge badge-info">${safeText(item.type || "Log")}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPremium(data) {
+      const list = document.querySelector("#premiumList");
+      const items = Array.isArray(data.premiumRequests) ? data.premiumRequests.slice(0, 5) : [];
+
+      if (!items.length) {
+        list.innerHTML = emptyState(
+          L("Premium talep yok", "No premium requests"),
+          L("Yeni premium talepler burada görünür.", "New premium requests will appear here.")
+        );
+        return;
+      }
+
+      list.innerHTML = items.map((item) => `
+        <a href="premium-requests.html" class="flex items-center justify-between gap-3 rounded-xl bg-bg-main p-3 transition hover:-translate-y-1 hover:shadow-lg">
+          <div>
+            <p class="font-black text-text-dark">${safeText(item.company)}</p>
+            <p class="text-xs font-semibold text-text-secondary">${safeText(item.packageName)}</p>
+          </div>
+
+          <span class="badge badge-warning">${safeText(translateStatus(item.status))}</span>
+        </a>
+      `).join("");
+    }
+
+    function renderPendingCompanies(data) {
+      const list = document.querySelector("#pendingList");
+      const items = Array.isArray(data.pendingCompanies) ? data.pendingCompanies.slice(0, 5) : [];
+
+      if (!items.length) {
+        list.innerHTML = emptyState(
+          L("Onay bekleyen firma yok", "No pending companies"),
+          L("Yeni firma kayıtları burada görünür.", "New company registrations will appear here.")
+        );
+        return;
+      }
+
+      list.innerHTML = items.map((item) => `
+        <a href="pending-companies.html" class="rounded-xl bg-bg-main p-3 transition hover:-translate-y-1 hover:shadow-lg">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-black text-text-dark">${safeText(item.name)}</p>
+              <p class="mt-1 text-xs font-semibold text-text-secondary">
+                ${safeText(item.contactName)} · ${safeText(formatDate(item.createdAt))}
+              </p>
+            </div>
+
+            <span class="badge badge-warning">${L("Bekliyor", "Pending")}</span>
+          </div>
+        </a>
+      `).join("");
+    }
+
+    function emptyState(title, text) {
+      return `
+        <div class="grid min-h-[150px] place-items-center rounded-xl border border-dashed border-slate-300 bg-bg-main p-5 text-center">
+          <div>
+            <div class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-primary-dark">
+              <i data-lucide="inbox" class="h-6 w-6"></i>
+            </div>
+            <p class="mt-3 font-black text-text-dark">${safeText(title)}</p>
+            <p class="mt-1 text-sm font-semibold text-text-secondary">${safeText(text)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard(data) {
+      currentDashboardData = data;
+
+      applyStaticTexts();
+      renderKpis(data);
+      renderCharts(data);
+      renderOperationSummary(data);
+      renderPremium(data);
+      renderPendingCompanies(data);
+      renderActivities(data);
+
+      lucide.createIcons();
+    }
+
+    async function loadDashboard() {
+      const data = await Api.dashboard();
+
+      const fallbackRevenue = {
+        labels: ["Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara", "Oca", "Şub", "Mar", "Nis", "May"],
+        values: [420000, 470000, 450000, 520000, 610000, 580000, 680000, 720000, 705000, 790000, 835000, 910000]
+      };
+
+      const fallbackContractDistribution = {
+        labels: ["Danışmanlık", "Analiz", "Rapor", "Sistem"],
+        values: [2, 1, 1, 1]
+      };
+
+      renderDashboard({
+        ...data,
+        revenueTrend: data.revenueTrend && data.revenueTrend.values?.length ? data.revenueTrend : fallbackRevenue,
+        contractDistribution: data.contractDistribution && data.contractDistribution.values?.length ? data.contractDistribution : fallbackContractDistribution
+      });
+    }
+
+    document.querySelector("#langToggle").addEventListener("click", () => {
+      if (window.I18n?.toggle) {
+        I18n.toggle();
+      } else {
+        localStorage.setItem("locale", isEnglish() ? "tr" : "en");
+      }
+
+      if (currentDashboardData) {
+        renderDashboard(currentDashboardData);
+      } else {
+        applyStaticTexts();
+      }
     });
-    document.querySelector("#langToggle").addEventListener("click", () => I18n.toggle());
+
+    applyStaticTexts();
+    loadDashboard();
   </script>
 </body>
 </html>
-

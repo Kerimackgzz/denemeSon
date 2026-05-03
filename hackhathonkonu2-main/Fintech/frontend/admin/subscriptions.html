@@ -5,44 +5,571 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin | Abonelik</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
 </head>
+
 <body data-requires-role="admin">
   <div id="adminPage"></div>
+
   <template id="pageTemplate">
     <section class="grid gap-5 xl:grid-cols-[1fr_420px]">
       <article class="surface">
-        <div class="flex items-center justify-between border-b border-slate-100 p-5">
-          <h2 class="admin-section-title">Firma Bazlı Abonelikler</h2>
-          <button class="btn btn-primary" id="createInvoice" type="button"><i data-lucide="receipt" class="h-5 w-5"></i> Fatura Oluştur</button>
+        <div class="flex flex-col gap-3 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between">
+          <h2 class="admin-section-title" id="subsSectionTitle">
+            Firma Bazlı Abonelikler
+          </h2>
+
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-primary" id="createInvoice" type="button">
+              <i data-lucide="receipt" class="h-5 w-5"></i>
+              <span id="createInvoiceText">Fatura Oluştur</span>
+            </button>
+
+            <button class="btn btn-secondary" id="exportSubscriptions" type="button">
+              <i data-lucide="download" class="h-5 w-5"></i>
+              <span id="exportSubscriptionsText">Dışa Aktar</span>
+            </button>
+          </div>
         </div>
-        <div class="table-wrap"><table class="data-table" id="subsTable"></table></div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="subsTable"></table>
+        </div>
       </article>
+
       <article class="surface p-5">
-        <h2 class="admin-section-title mb-4">Aylık Gelir Grafiği</h2>
-        <div class="h-80"><canvas id="revenueChart"></canvas></div>
+        <h2 class="admin-section-title mb-4" id="revenueChartTitle">
+          Aylık Gelir Grafiği
+        </h2>
+
+        <div class="h-80">
+          <canvas id="revenueChart"></canvas>
+        </div>
       </article>
     </section>
   </template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/charts.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/admin-layout.js"></script>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
   <script>
-    AdminLayout.render({active:"subscriptions.html",title:"Abonelik & Faturalandırma",subtitle:"Paket, faturalama durumu ve aylık gelir",content:document.querySelector("#pageTemplate").innerHTML});
-    document.querySelector("#createInvoice").onclick = () => {
-      Api.log("invoice.demo_create", { type: "CRUD", source: "subscriptions" });
-      Toast.show("Demo faturası oluşturuldu ve loglara işlendi.", { type: "success" });
-    };
-    function badge(s){return s==="Ödendi"?"badge-success":s==="Gecikti"?"badge-danger":"badge-warning"}
-    Api.subscriptions().then(rows=>{
-      document.querySelector("#subsTable").innerHTML=`<thead><tr><th>Firma</th><th>Paket</th><th>Aylık Ücret</th><th>Durum</th><th>Sonraki Fatura</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="font-black">${r.company}</td><td>${r.packageName}</td><td>${Utils.formatCurrency(r.monthlyFee)}</td><td><span class="badge ${badge(r.billingStatus)}">${r.billingStatus}</span></td><td>${Utils.formatDate(r.nextInvoice)}</td></tr>`).join("")}</tbody>`;
-      Charts.line(document.querySelector("#revenueChart"),MockData.revenueTrend.labels,MockData.revenueTrend.values,"Aylık Gelir");
+    let currentRows = [];
+    let revenueChartInstance = null;
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function t(key, fallback = "") {
+      if (!window.I18n) return fallback || key;
+
+      const value = I18n.t(key);
+
+      if (!value || value === key) {
+        return fallback || key;
+      }
+
+      return value;
+    }
+
+    function label(key, trFallback, enFallback) {
+      return t(key, isEnglish() ? enFallback : trFallback);
+    }
+
+    function pageTitle() {
+      return label("subscriptions.title", "Abonelik & Faturalandırma", "Subscription & Billing");
+    }
+
+    function pageSubtitle() {
+      return label(
+        "subscriptions.subtitle",
+        "Paket, faturalama durumu ve aylık gelir",
+        "Package, billing status and monthly revenue"
+      );
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "subscriptions.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function applyPageText() {
+      const sectionTitle = document.querySelector("#subsSectionTitle");
+      const createInvoiceText = document.querySelector("#createInvoiceText");
+      const exportText = document.querySelector("#exportSubscriptionsText");
+      const chartTitle = document.querySelector("#revenueChartTitle");
+
+      if (sectionTitle) {
+        sectionTitle.textContent = label(
+          "subscriptions.companyBased",
+          "Firma Bazlı Abonelikler",
+          "Company-Based Subscriptions"
+        );
+      }
+
+      if (createInvoiceText) {
+        createInvoiceText.textContent = label(
+          "subscriptions.createInvoice",
+          "Fatura Oluştur",
+          "Create Invoice"
+        );
+      }
+
+      if (exportText) {
+        exportText.textContent = label("common.export", "Dışa Aktar", "Export");
+      }
+
+      if (chartTitle) {
+        chartTitle.textContent = label(
+          "subscriptions.monthlyRevenueChart",
+          "Aylık Gelir Grafiği",
+          "Monthly Revenue Chart"
+        );
+      }
+    }
+
+    function removeDuplicateExportButtons() {
+      document.querySelectorAll("button, a").forEach((button) => {
+        if (button.id === "exportSubscriptions") return;
+
+        const cleanText = button.textContent.replace(/\s+/g, " ").trim();
+
+        if (
+          cleanText === "Dışa Aktar" ||
+          cleanText === "Export" ||
+          cleanText === "subscriptions.export" ||
+          cleanText === "common.export"
+        ) {
+          button.remove();
+        }
+      });
+    }
+
+    function applyPageI18n() {
+      if (window.I18n) {
+        I18n.apply();
+      }
+
+      applyPageText();
+      removeDuplicateExportButtons();
+
+      document.title = `Admin | ${pageTitle()}`;
       lucide.createIcons();
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "ödendi" || raw === "odendi" || raw === "paid") return "paid";
+      if (raw === "gecikti" || raw === "overdue" || raw === "late") return "overdue";
+      if (raw === "bekliyor" || raw === "pending") return "pending";
+
+      return "pending";
+    }
+
+    function statusLabel(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "paid") {
+        return label("financialProcess.paid", "Ödendi", "Paid");
+      }
+
+      if (normalized === "overdue") {
+        return label("financialProcess.overdue", "Gecikti", "Overdue");
+      }
+
+      return label("common.pending", "Bekliyor", "Pending");
+    }
+
+    function badge(status) {
+      const normalized = normalizeStatus(status);
+
+      if (normalized === "paid") return "badge-success";
+      if (normalized === "overdue") return "badge-danger";
+
+      return "badge-warning";
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch (error) {
+        try {
+          return Utils.formatDate(value);
+        } catch {
+          return value;
+        }
+      }
+    }
+
+    function getRevenueLabels() {
+      const trLabels = MockData.revenueTrend.labels || [];
+
+      if (!isEnglish()) return trLabels;
+
+      const monthMap = {
+        "Oca": "Jan",
+        "Şub": "Feb",
+        "Mar": "Mar",
+        "Nis": "Apr",
+        "May": "May",
+        "Haz": "Jun",
+        "Tem": "Jul",
+        "Ağu": "Aug",
+        "Eyl": "Sep",
+        "Eki": "Oct",
+        "Kas": "Nov",
+        "Ara": "Dec"
+      };
+
+      return trLabels.map((month) => monthMap[month] || month);
+    }
+
+    function getChartTextColor() {
+      const dark =
+        document.body.classList.contains("dark") ||
+        document.documentElement.classList.contains("dark") ||
+        document.body.dataset.theme === "dark" ||
+        document.documentElement.dataset.theme === "dark";
+
+      return dark ? "#F8FAFC" : "#1E3A46";
+    }
+function createDemoSubscriptionsFromCompanies() {
+  const companies = Array.isArray(MockData.companies) ? MockData.companies : [];
+
+  if (!companies.length) {
+    return [
+      {
+        id: "sub-demo-1",
+        company: "Nova Tekstil A.Ş.",
+        packageName: "Premium Bundle",
+        monthlyFee: 42500,
+        billingStatus: "Ödendi",
+        nextInvoice: "2026-06-01"
+      },
+      {
+        id: "sub-demo-2",
+        company: "Atlas Enerji Sanayi A.Ş.",
+        packageName: "Sistem aboneliği",
+        monthlyFee: 68000,
+        billingStatus: "Ödendi",
+        nextInvoice: "2026-06-05"
+      },
+      {
+        id: "sub-demo-3",
+        company: "Delta Gıda A.Ş.",
+        packageName: "Finansal rapor paketi",
+        monthlyFee: 28000,
+        billingStatus: "Bekliyor",
+        nextInvoice: "2026-06-10"
+      }
+    ];
+  }
+
+  return companies.map((company, index) => {
+    const contractType = String(company.contractType || "").toLowerCase();
+
+    let packageName = "Finansal rapor paketi";
+    let monthlyFee = 28000;
+
+    if (contractType.includes("sistem")) {
+      packageName = "Sistem aboneliği";
+      monthlyFee = 68000;
+    } else if (contractType.includes("analiz")) {
+      packageName = "Premium Bundle";
+      monthlyFee = 42500;
+    } else if (contractType.includes("rapor")) {
+      packageName = "Finansal rapor paketi";
+      monthlyFee = 28000;
+    }
+
+    const nextInvoiceDate = new Date(2026, 5, 1 + index * 4);
+
+    return {
+      id: `sub-${company.id || index}`,
+      company: company.name || `Firma ${index + 1}`,
+      packageName,
+      monthlyFee,
+      billingStatus: index % 3 === 2 ? "Bekliyor" : "Ödendi",
+      nextInvoice: nextInvoiceDate.toISOString().slice(0, 10)
+    };
+  });
+}
+
+function getMonthlyRevenueValues(rows) {
+  const sourceRows = Array.isArray(rows) && rows.length ? rows : createDemoSubscriptionsFromCompanies();
+  const monthlyBase = sourceRows.reduce((sum, row) => sum + Number(row.monthlyFee || 0), 0);
+
+  return [0.74, 0.78, 0.83, 0.88, 0.94, 1].map((ratio) => {
+    return Math.round(monthlyBase * ratio);
+  });
+}
+    function renderRevenueChart() {
+      const canvas = document.querySelector("#revenueChart");
+      if (!canvas) return;
+
+      if (revenueChartInstance) {
+        revenueChartInstance.destroy();
+        revenueChartInstance = null;
+      }
+
+      const textColor = getChartTextColor();
+
+      revenueChartInstance = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: getRevenueLabels(),
+          datasets: [{
+            label: label("subscriptions.monthlyRevenue", "Aylık Gelir", "Monthly Revenue"),
+            data: getMonthlyRevenueValues(currentRows),
+            tension: 0.35,
+            fill: true,
+            borderWidth: 4,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: textColor,
+                font: {
+                  weight: "bold"
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: textColor,
+                font: {
+                  weight: "bold"
+                }
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.18)"
+              }
+            },
+            y: {
+              ticks: {
+                color: textColor,
+                font: {
+                  weight: "bold"
+                }
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.18)"
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable(rows) {
+      const table = document.querySelector("#subsTable");
+
+      if (!table) return;
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>${safeText(label("common.company", "Firma", "Company"))}</th>
+            <th>${safeText(label("common.package", "Paket", "Package"))}</th>
+            <th>${safeText(label("subscriptions.monthlyFee", "Aylık Ücret", "Monthly Fee"))}</th>
+            <th>${safeText(label("common.status", "Durum", "Status"))}</th>
+            <th>${safeText(label("subscriptions.nextInvoice", "Sonraki Fatura", "Next Invoice"))}</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td class="font-black">${safeText(row.company)}</td>
+              <td>${safeText(row.packageName)}</td>
+              <td>${safeText(Utils.formatCurrency(row.monthlyFee))}</td>
+              <td>
+                <span class="badge ${badge(row.billingStatus)}">
+                  ${safeText(statusLabel(row.billingStatus))}
+                </span>
+              </td>
+              <td>${safeText(formatDate(row.nextInvoice))}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      applyPageI18n();
+    }
+
+    async function load() {
+  try {
+    let rows = [];
+
+    if (Api.subscriptions) {
+      rows = await Api.subscriptions();
+    }
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      rows = Array.isArray(MockData.subscriptions) ? MockData.subscriptions : [];
+    }
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      rows = createDemoSubscriptionsFromCompanies();
+    }
+
+    currentRows = rows;
+
+    renderTable(currentRows);
+    renderRevenueChart();
+  } catch (error) {
+    console.error("Abonelik verileri yüklenirken hata oluştu:", error);
+
+    currentRows = createDemoSubscriptionsFromCompanies();
+
+    renderTable(currentRows);
+    renderRevenueChart();
+
+    Toast.show(label(
+      "subscriptions.fallbackToast",
+      "Abonelik verileri demo firmalardan oluşturuldu.",
+      "Subscription data was generated from demo companies."
+    ), {
+      type: "info",
+      title: label("common.info", "Bilgi", "Info")
     });
+  }
+}
+
+    function bindEvents() {
+      const createInvoice = document.querySelector("#createInvoice");
+      const exportSubscriptions = document.querySelector("#exportSubscriptions");
+
+      if (createInvoice) {
+        createInvoice.addEventListener("click", () => {
+          Api.log("invoice.demo_create", {
+            type: "CRUD",
+            source: "subscriptions"
+          });
+
+          Toast.show(label(
+            "subscriptions.invoiceCreatedToast",
+            "Demo faturası oluşturuldu ve loglara işlendi.",
+            "Demo invoice has been created and logged."
+          ), {
+            type: "success"
+          });
+        });
+      }
+
+      if (exportSubscriptions) {
+        exportSubscriptions.addEventListener("click", () => {
+          if (!Array.isArray(currentRows) || currentRows.length === 0) {
+            Toast.show(label(
+              "subscriptions.exportEmptyToast",
+              "Dışa aktarılacak abonelik kaydı bulunamadı.",
+              "No subscription records available to export."
+            ), {
+              type: "warning",
+              title: label("subscriptions.exportEmptyTitle", "Boş kayıt", "Empty record")
+            });
+
+            return;
+          }
+
+          Export.csv("pro-sicht-abonelikler.csv", currentRows);
+        });
+      }
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        bindEvents();
+        renderTable(currentRows);
+        renderRevenueChart();
+        applyPageI18n();
+      };
+    }
+
+    bindEvents();
+    applyPageI18n();
+    load();
   </script>
 </body>
 </html>

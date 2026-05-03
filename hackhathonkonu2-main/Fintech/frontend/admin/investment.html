@@ -31,272 +31,6 @@
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/admin.css">
-
-  <style>
-    :root {
-      --investment-card-bg: #ffffff;
-      --investment-card-soft: #f8fafb;
-      --investment-border: rgba(15, 34, 44, 0.08);
-      --investment-text: #1E3A46;
-      --investment-muted: #4A4A4A;
-      --investment-shadow: rgba(15, 34, 44, 0.08);
-      --investment-input-bg: #ffffff;
-    }
-
-    body.dark,
-    html.dark,
-    [data-theme="dark"] {
-      --investment-card-bg: #12252e;
-      --investment-card-soft: #0f2028;
-      --investment-border: rgba(255, 255, 255, 0.10);
-      --investment-text: #f8fafc;
-      --investment-muted: #cbd5e1;
-      --investment-shadow: rgba(0, 0, 0, 0.22);
-      --investment-input-bg: #0f2028;
-    }
-
-    body.dark .investment-card,
-    html.dark .investment-card,
-    [data-theme="dark"] .investment-card,
-    body.dark .metric-card,
-    html.dark .metric-card,
-    [data-theme="dark"] .metric-card,
-    body.dark .planned-row,
-    html.dark .planned-row,
-    [data-theme="dark"] .planned-row,
-    body.dark .risk-ring-inner,
-    html.dark .risk-ring-inner,
-    [data-theme="dark"] .risk-ring-inner,
-    body.dark .chart-inner-box,
-    html.dark .chart-inner-box,
-    [data-theme="dark"] .chart-inner-box,
-    body.dark .company-select-box,
-    html.dark .company-select-box,
-    [data-theme="dark"] .company-select-box {
-      background: var(--investment-card-bg) !important;
-      color: var(--investment-text) !important;
-      border-color: var(--investment-border) !important;
-    }
-
-    body.dark .investment-card *,
-    html.dark .investment-card *,
-    [data-theme="dark"] .investment-card *,
-    body.dark .metric-card *,
-    html.dark .metric-card *,
-    [data-theme="dark"] .metric-card *,
-    body.dark .planned-row *,
-    html.dark .planned-row *,
-    [data-theme="dark"] .planned-row *,
-    body.dark .risk-ring-inner *,
-    html.dark .risk-ring-inner *,
-    [data-theme="dark"] .risk-ring-inner *,
-    body.dark .company-select-box *,
-    html.dark .company-select-box *,
-    [data-theme="dark"] .company-select-box * {
-      color: inherit;
-    }
-
-    body.dark .text-text-dark,
-    html.dark .text-text-dark,
-    [data-theme="dark"] .text-text-dark {
-      color: #f8fafc !important;
-    }
-
-    body.dark .text-text-secondary,
-    html.dark .text-text-secondary,
-    [data-theme="dark"] .text-text-secondary {
-      color: #cbd5e1 !important;
-    }
-
-    body.dark .bg-bg-main,
-    html.dark .bg-bg-main,
-    [data-theme="dark"] .bg-bg-main {
-      background-color: #0f2028 !important;
-    }
-
-    body.dark .surface,
-    html.dark .surface,
-    [data-theme="dark"] .surface {
-      background: #12252e !important;
-      border-color: rgba(255,255,255,.10) !important;
-    }
-
-    body.dark .select,
-    html.dark .select,
-    [data-theme="dark"] .select,
-    body.dark .input,
-    html.dark .input,
-    [data-theme="dark"] .input {
-      background: #0f2028 !important;
-      color: #f8fafc !important;
-      border-color: rgba(255,255,255,.14) !important;
-    }
-
-    body.dark .select option,
-    html.dark .select option,
-    [data-theme="dark"] .select option {
-      background: #0f2028;
-      color: #f8fafc;
-    }
-
-    .investment-hero {
-      position: relative;
-      overflow: hidden;
-      border-radius: 28px;
-      background:
-        radial-gradient(circle at top left, rgba(45, 190, 142, 0.35), transparent 35%),
-        radial-gradient(circle at bottom right, rgba(31, 58, 70, 0.35), transparent 35%),
-        linear-gradient(135deg, #102832 0%, #143846 52%, #0f222c 100%);
-      color: white;
-      box-shadow: 0 24px 70px rgba(15, 34, 44, 0.18);
-    }
-
-    .investment-hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-      background-size: 36px 36px;
-      mask-image: linear-gradient(to bottom, black, transparent);
-      pointer-events: none;
-    }
-
-    .glass-card {
-      position: relative;
-      z-index: 1;
-      border: 1px solid rgba(255,255,255,.14);
-      background: rgba(255,255,255,.10);
-      backdrop-filter: blur(14px);
-      border-radius: 22px;
-    }
-
-    .company-select-box {
-      border: 1px solid var(--investment-border);
-      border-radius: 24px;
-      background: var(--investment-card-bg);
-      color: var(--investment-text);
-      box-shadow: 0 14px 35px var(--investment-shadow);
-    }
-
-    .investment-card {
-      border: 1px solid var(--investment-border);
-      border-radius: 24px;
-      background: var(--investment-card-bg);
-      color: var(--investment-text);
-      box-shadow: 0 18px 45px var(--investment-shadow);
-      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-    }
-
-    .investment-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(45, 190, 142, 0.35);
-      box-shadow: 0 22px 60px var(--investment-shadow);
-    }
-
-    .metric-card {
-      border-radius: 24px;
-      border: 1px solid var(--investment-border);
-      background: var(--investment-card-bg);
-      color: var(--investment-text);
-      box-shadow: 0 14px 35px var(--investment-shadow);
-    }
-
-    .soft-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: .02em;
-    }
-
-    .risk-ring {
-      width: 156px;
-      height: 156px;
-      border-radius: 999px;
-      display: grid;
-      place-items: center;
-      background:
-        conic-gradient(#2DBE8E var(--risk-deg), #E8EEF1 0deg);
-      box-shadow: inset 0 0 0 1px rgba(15,34,44,.05);
-    }
-
-    .risk-ring-inner {
-      width: 118px;
-      height: 118px;
-      border-radius: 999px;
-      display: grid;
-      place-items: center;
-      background: var(--investment-card-bg);
-      color: var(--investment-text);
-      box-shadow: 0 12px 30px rgba(15, 34, 44, 0.10);
-    }
-
-    .mini-spark {
-      width: 100%;
-      height: 42px;
-      overflow: visible;
-    }
-
-    .planned-row {
-      border: 1px solid var(--investment-border);
-      background: var(--investment-card-bg);
-      color: var(--investment-text);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 12px 28px var(--investment-shadow);
-    }
-
-    .insight-box {
-      border-radius: 24px;
-      border: 1px solid rgba(45, 190, 142, 0.22);
-      background: linear-gradient(135deg, rgba(45,190,142,.10), var(--investment-card-bg));
-      color: var(--investment-text);
-    }
-
-    .chart-box {
-      min-height: 280px;
-      position: relative;
-    }
-
-    .chart-inner-box {
-      border: 1px solid var(--investment-border);
-      background: var(--investment-card-soft);
-      color: var(--investment-text);
-      border-radius: 24px;
-      padding: 16px;
-    }
-
-    .company-meta-grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (max-width: 768px) {
-      .investment-hero {
-        border-radius: 22px;
-      }
-
-      .risk-ring {
-        width: 132px;
-        height: 132px;
-      }
-
-      .risk-ring-inner {
-        width: 100px;
-        height: 100px;
-      }
-
-      .company-meta-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
 </head>
 
 <body data-requires-role="admin">
@@ -308,14 +42,14 @@
         <div>
           <div class="soft-pill bg-white/10 text-emerald-100">
             <i data-lucide="landmark" class="h-4 w-4"></i>
-            PRO SICHT INVESTMENT DESK
+            <span id="heroLabel">PRO SICHT INVESTMENT DESK</span>
           </div>
 
-          <h2 class="mt-5 max-w-4xl text-3xl font-black leading-tight md:text-5xl">
+          <h2 class="mt-5 max-w-4xl text-3xl font-black leading-tight md:text-5xl" id="heroTitle">
             Firma bazlı yatırım portföyü ve finansal risk ekranı
           </h2>
 
-          <p class="mt-4 max-w-3xl text-sm font-medium leading-7 text-white/70 md:text-base">
+          <p class="mt-4 max-w-3xl text-sm font-medium leading-7 text-white/70 md:text-base" id="heroText">
             Seçilen firmanın aktif yatırımları, piyasa değeri, sektörel/coğrafi dağılımı,
             planlanan yatırımları, tahmini getirileri ve risk değerlendirmesi tek panelde izlenir.
           </p>
@@ -323,33 +57,37 @@
           <div class="mt-6 flex flex-wrap gap-3">
             <span class="soft-pill bg-emerald-400/15 text-emerald-100">
               <i data-lucide="building-2" class="h-4 w-4"></i>
-              Dinamik firma seçimi
+              <span id="heroPillCompany">Dinamik firma seçimi</span>
             </span>
+
             <span class="soft-pill bg-white/10 text-white/80">
               <i data-lucide="pie-chart" class="h-4 w-4"></i>
-              Portföy dağılımı
+              <span id="heroPillPortfolio">Portföy dağılımı</span>
             </span>
+
             <span class="soft-pill bg-white/10 text-white/80">
               <i data-lucide="activity" class="h-4 w-4"></i>
-              Risk skoru
+              <span id="heroPillRisk">Risk skoru</span>
             </span>
           </div>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
           <div class="glass-card p-5">
-            <p class="text-xs font-black uppercase tracking-wide text-white/55">Risk Skoru</p>
+            <p class="text-xs font-black uppercase tracking-wide text-white/55" id="riskScoreLabel">Risk Skoru</p>
+
             <div class="mt-2 flex items-end justify-between gap-3">
-              <p class="text-4xl font-black" id="riskValue">0</p>
-              <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-black text-white/75" id="riskLevel">-</span>
+              <p class="text-4xl font-black" id="riskValue" data-i18n-skip="true">0</p>
+              <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-black text-white/75" id="riskLevel" data-i18n-skip="true">-</span>
             </div>
           </div>
 
           <div class="glass-card p-5">
-            <p class="text-xs font-black uppercase tracking-wide text-white/55">Finansal Sağlık</p>
+            <p class="text-xs font-black uppercase tracking-wide text-white/55" id="healthScoreLabel">Finansal Sağlık</p>
+
             <div class="mt-2 flex items-end justify-between gap-3">
-              <p class="text-4xl font-black text-primary" id="healthValue">0</p>
-              <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-black text-emerald-100">Skor</span>
+              <p class="text-4xl font-black text-primary" id="healthValue" data-i18n-skip="true">0</p>
+              <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-black text-emerald-100" id="scoreLabel">Skor</span>
             </div>
           </div>
         </div>
@@ -359,7 +97,7 @@
     <section class="company-select-box mt-5 p-5">
       <div class="grid gap-4 xl:grid-cols-[360px_1fr] xl:items-end">
         <div>
-          <label class="field-label" for="companySelect">Firma seç</label>
+          <label class="field-label" for="companySelect" id="companySelectLabel">Firma seç</label>
           <select class="select" id="companySelect">
             <option value="">Firmalar yükleniyor...</option>
           </select>
@@ -367,23 +105,23 @@
 
         <div class="company-meta-grid">
           <div class="rounded-2xl bg-bg-main p-4">
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Seçili Firma</p>
-            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyName">-</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="selectedCompanyLabel">Seçili Firma</p>
+            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyName" data-i18n-skip="true">-</p>
           </div>
 
           <div class="rounded-2xl bg-bg-main p-4">
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Vergi No</p>
-            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyTax">-</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="taxNoLabel">Vergi No</p>
+            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyTax" data-i18n-skip="true">-</p>
           </div>
 
           <div class="rounded-2xl bg-bg-main p-4">
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Sözleşme Türü</p>
-            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyContract">-</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="contractTypeLabel">Sözleşme Türü</p>
+            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyContract" data-i18n-skip="true">-</p>
           </div>
 
           <div class="rounded-2xl bg-bg-main p-4">
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Yıllık Ciro</p>
-            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyTurnover">-</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="yearlyTurnoverLabel">Yıllık Ciro</p>
+            <p class="mt-1 text-lg font-black text-text-dark" id="selectedCompanyTurnover" data-i18n-skip="true">-</p>
           </div>
         </div>
       </div>
@@ -393,10 +131,11 @@
       <article class="metric-card p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Toplam Yatırım</p>
-            <p class="mt-2 text-2xl font-black text-text-dark" id="totalInvestment">₺0</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="totalInvestmentLabel">Toplam Yatırım</p>
+            <p class="mt-2 text-2xl font-black text-text-dark" id="totalInvestment" data-i18n-skip="true">₺0</p>
           </div>
-          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-primary-dark">
+
+          <div class="investment-icon-box total-icon-box grid h-12 w-12 place-items-center rounded-2xl">
             <i data-lucide="wallet-cards" class="h-6 w-6"></i>
           </div>
         </div>
@@ -405,10 +144,11 @@
       <article class="metric-card p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Piyasa Değeri</p>
-            <p class="mt-2 text-2xl font-black text-text-dark" id="totalMarketValue">₺0</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="marketValueLabel">Piyasa Değeri</p>
+            <p class="mt-2 text-2xl font-black text-text-dark" id="totalMarketValue" data-i18n-skip="true">₺0</p>
           </div>
-          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+
+          <div class="investment-icon-box market-icon-box grid h-12 w-12 place-items-center rounded-2xl">
             <i data-lucide="line-chart" class="h-6 w-6"></i>
           </div>
         </div>
@@ -417,10 +157,11 @@
       <article class="metric-card p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Ortalama Getiri</p>
-            <p class="mt-2 text-2xl font-black text-text-dark" id="avgReturn">%0</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="averageReturnLabel">Ortalama Getiri</p>
+            <p class="mt-2 text-2xl font-black text-text-dark" id="avgReturn" data-i18n-skip="true">%0</p>
           </div>
-          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-700">
+
+          <div class="investment-icon-box return-icon-box grid h-12 w-12 place-items-center rounded-2xl">
             <i data-lucide="percent" class="h-6 w-6"></i>
           </div>
         </div>
@@ -429,10 +170,11 @@
       <article class="metric-card p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Planlanan Bütçe</p>
-            <p class="mt-2 text-2xl font-black text-text-dark" id="plannedBudget">₺0</p>
+            <p class="text-xs font-black uppercase tracking-wide text-text-secondary" id="plannedBudgetLabel">Planlanan Bütçe</p>
+            <p class="mt-2 text-2xl font-black text-text-dark" id="plannedBudget" data-i18n-skip="true">₺0</p>
           </div>
-          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-purple-50 text-purple-700">
+
+          <div class="investment-icon-box planned-icon-box grid h-12 w-12 place-items-center rounded-2xl">
             <i data-lucide="calendar-check" class="h-6 w-6"></i>
           </div>
         </div>
@@ -444,15 +186,15 @@
         <article class="surface p-5">
           <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 class="admin-section-title">Aktif Yatırımlar ve Piyasa Değeri</h2>
-              <p class="mt-1 text-sm font-medium text-text-secondary">
+              <h2 class="admin-section-title" id="activeInvestmentsTitle">Aktif Yatırımlar ve Piyasa Değeri</h2>
+              <p class="mt-1 text-sm font-medium text-text-secondary" id="activeInvestmentsText">
                 Seçili firmaya ait aktif portföy kalemleri, yatırım tutarı, piyasa değeri ve getiri eğilimi.
               </p>
             </div>
 
-            <span class="soft-pill bg-emerald-50 text-primary-dark">
+            <span class="soft-pill bg-emerald-400/15 text-emerald-100">
               <i data-lucide="circle-dollar-sign" class="h-4 w-4"></i>
-              Firma bazlı görünüm
+              <span id="companyBasedViewLabel">Firma bazlı görünüm</span>
             </span>
           </div>
 
@@ -462,15 +204,15 @@
         <article class="surface p-5">
           <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 class="admin-section-title">Planlanan Yatırımlar ve Tahmini Getiri</h2>
-              <p class="mt-1 text-sm font-medium text-text-secondary">
+              <h2 class="admin-section-title" id="plannedInvestmentsTitle">Planlanan Yatırımlar ve Tahmini Getiri</h2>
+              <p class="mt-1 text-sm font-medium text-text-secondary" id="plannedInvestmentsText">
                 Uzun vadeli finansal planlama için bütçe, dönem ve beklenen getiri takibi.
               </p>
             </div>
 
-            <span class="soft-pill bg-slate-100 text-text-dark">
+            <span class="soft-pill bg-primary/20 text-primary-dark dark:text-emerald-100">
               <i data-lucide="target" class="h-4 w-4"></i>
-              Stratejik plan
+              <span id="strategicPlanLabel">Stratejik plan</span>
             </span>
           </div>
 
@@ -478,9 +220,10 @@
 
           <div class="chart-inner-box mt-6">
             <div class="mb-3 flex items-center justify-between gap-3">
-              <p class="font-black text-text-dark">Tahmini Getiri Grafiği</p>
+              <p class="font-black text-text-dark" id="expectedReturnChartTitle">Tahmini Getiri Grafiği</p>
               <span class="text-xs font-black text-text-secondary">%</span>
             </div>
+
             <div class="chart-box">
               <canvas id="plannedChart"></canvas>
             </div>
@@ -492,10 +235,11 @@
         <article class="surface p-5">
           <div class="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 class="admin-section-title">Portföy Dağılımı</h2>
-              <p class="mt-1 text-sm font-medium text-text-secondary">Sektörel dağılım.</p>
+              <h2 class="admin-section-title" id="portfolioDistributionTitle">Portföy Dağılımı</h2>
+              <p class="mt-1 text-sm font-medium text-text-secondary" id="sectorDistributionText">Sektörel dağılım.</p>
             </div>
-            <div class="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-primary-dark">
+
+            <div class="investment-icon-box total-icon-box grid h-11 w-11 place-items-center rounded-2xl">
               <i data-lucide="chart-pie" class="h-5 w-5"></i>
             </div>
           </div>
@@ -508,10 +252,11 @@
         <article class="surface p-5">
           <div class="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 class="admin-section-title">Coğrafi Dağılım</h2>
-              <p class="mt-1 text-sm font-medium text-text-secondary">Bölge bazlı portföy payı.</p>
+              <h2 class="admin-section-title" id="geoDistributionTitle">Coğrafi Dağılım</h2>
+              <p class="mt-1 text-sm font-medium text-text-secondary" id="geoDistributionText">Bölge bazlı portföy payı.</p>
             </div>
-            <div class="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+
+            <div class="investment-icon-box market-icon-box grid h-11 w-11 place-items-center rounded-2xl">
               <i data-lucide="map" class="h-5 w-5"></i>
             </div>
           </div>
@@ -524,10 +269,11 @@
         <article class="surface p-5">
           <div class="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 class="admin-section-title">Risk Skoru ve Değerlendirme</h2>
-              <p class="mt-1 text-sm font-medium text-text-secondary">Portföy risk yorumu.</p>
+              <h2 class="admin-section-title" id="riskAssessmentTitle">Risk Skoru ve Değerlendirme</h2>
+              <p class="mt-1 text-sm font-medium text-text-secondary" id="riskAssessmentText">Portföy risk yorumu.</p>
             </div>
-            <div class="grid h-11 w-11 place-items-center rounded-2xl bg-amber-50 text-amber-700">
+
+            <div class="investment-icon-box return-icon-box grid h-11 w-11 place-items-center rounded-2xl">
               <i data-lucide="shield-alert" class="h-5 w-5"></i>
             </div>
           </div>
@@ -536,13 +282,13 @@
             <div class="risk-ring" id="riskRing" style="--risk-deg: 0deg;">
               <div class="risk-ring-inner">
                 <div class="text-center">
-                  <p class="text-3xl font-black text-text-dark" id="riskGaugeValue">0</p>
+                  <p class="text-3xl font-black text-text-dark" id="riskGaugeValue" data-i18n-skip="true">0</p>
                   <p class="text-xs font-black text-text-secondary">/ 100</p>
                 </div>
               </div>
             </div>
 
-            <p class="mt-5 text-center text-sm font-bold leading-6 text-text-secondary" id="riskText">
+            <p class="mt-5 text-center text-sm font-bold leading-6 text-text-secondary" id="riskText" data-i18n-skip="true">
               Risk değerlendirmesi hazırlanıyor.
             </p>
           </div>
@@ -550,13 +296,13 @@
 
         <article class="insight-box p-5">
           <div class="flex items-start gap-3">
-            <div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-primary-dark shadow-sm">
+            <div class="investment-icon-box total-icon-box grid h-11 w-11 shrink-0 place-items-center rounded-2xl">
               <i data-lucide="brain-circuit" class="h-5 w-5"></i>
             </div>
 
             <div>
-              <h3 class="font-black text-text-dark">AI Finansal İçgörü</h3>
-              <p class="mt-2 text-sm font-semibold leading-6 text-text-secondary" id="aiInsight">
+              <h3 class="font-black text-text-dark" id="aiInsightTitle">AI Finansal İçgörü</h3>
+              <p class="mt-2 text-sm font-semibold leading-6 text-text-secondary" id="aiInsight" data-i18n-skip="true">
                 Portföy verileri analiz ediliyor.
               </p>
             </div>
@@ -572,7 +318,8 @@
   <script src="../js/api.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/router.js"></script>
-  <script src="../js/charts.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/theme-toggle.js"></script>
   <script src="../js/admin-layout.js"></script>
 
@@ -580,13 +327,100 @@
     let allCompanies = [];
     let selectedCompanyId = null;
     let chartInstances = {};
+    let lastInvestmentData = null;
 
-    AdminLayout.render({
-      active: "investment.html",
-      title: "Yatırım",
-      subtitle: "Firma bazlı aktif portföy, planlanan yatırım, piyasa değeri ve risk değerlendirmesi",
-      content: document.querySelector("#pageTemplate").innerHTML
-    });
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function L(tr, en) {
+      return isEnglish() ? en : tr;
+    }
+
+    function pageTitle() {
+      return L("Yatırım", "Investment");
+    }
+
+    function pageSubtitle() {
+      return L(
+        "Firma bazlı aktif portföy, planlanan yatırım, piyasa değeri ve risk değerlendirmesi",
+        "Company-based active portfolio, planned investment, market value and risk assessment"
+      );
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "investment.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function setText(id, tr, en) {
+      const node = document.querySelector(`#${id}`);
+      if (node) node.textContent = L(tr, en);
+    }
+
+    function applyStaticTexts() {
+      setText("heroLabel", "PRO SICHT YATIRIM MASASI", "PRO SICHT INVESTMENT DESK");
+      setText("heroTitle", "Firma bazlı yatırım portföyü ve finansal risk ekranı", "Company-based investment portfolio and financial risk screen");
+      setText(
+        "heroText",
+        "Seçilen firmanın aktif yatırımları, piyasa değeri, sektörel/coğrafi dağılımı, planlanan yatırımları, tahmini getirileri ve risk değerlendirmesi tek panelde izlenir.",
+        "The selected company’s active investments, market value, sectoral/geographical distribution, planned investments, estimated returns and risk assessment are monitored in a single panel."
+      );
+      setText("heroPillCompany", "Dinamik firma seçimi", "Dynamic company selection");
+      setText("heroPillPortfolio", "Portföy dağılımı", "Portfolio distribution");
+      setText("heroPillRisk", "Risk skoru", "Risk score");
+      setText("riskScoreLabel", "Risk Skoru", "Risk Score");
+      setText("healthScoreLabel", "Finansal Sağlık", "Financial Health");
+      setText("scoreLabel", "Skor", "Score");
+
+      setText("companySelectLabel", "Firma seç", "Select company");
+      setText("selectedCompanyLabel", "Seçili Firma", "Selected Company");
+      setText("taxNoLabel", "Vergi No", "Tax No");
+      setText("contractTypeLabel", "Sözleşme Türü", "Contract Type");
+      setText("yearlyTurnoverLabel", "Yıllık Ciro", "Annual Turnover");
+
+      setText("totalInvestmentLabel", "Toplam Yatırım", "Total Investment");
+      setText("marketValueLabel", "Piyasa Değeri", "Market Value");
+      setText("averageReturnLabel", "Ortalama Getiri", "Average Return");
+      setText("plannedBudgetLabel", "Planlanan Bütçe", "Planned Budget");
+
+      setText("activeInvestmentsTitle", "Aktif Yatırımlar ve Piyasa Değeri", "Active Investments and Market Value");
+      setText(
+        "activeInvestmentsText",
+        "Seçili firmaya ait aktif portföy kalemleri, yatırım tutarı, piyasa değeri ve getiri eğilimi.",
+        "Active portfolio items, investment amount, market value and return trend of the selected company."
+      );
+      setText("companyBasedViewLabel", "Firma bazlı görünüm", "Company-based view");
+
+      setText("plannedInvestmentsTitle", "Planlanan Yatırımlar ve Tahmini Getiri", "Planned Investments and Estimated Return");
+      setText(
+        "plannedInvestmentsText",
+        "Uzun vadeli finansal planlama için bütçe, dönem ve beklenen getiri takibi.",
+        "Budget, period and expected return tracking for long-term financial planning."
+      );
+      setText("strategicPlanLabel", "Stratejik plan", "Strategic plan");
+      setText("expectedReturnChartTitle", "Tahmini Getiri Grafiği", "Estimated Return Chart");
+
+      setText("portfolioDistributionTitle", "Portföy Dağılımı", "Portfolio Distribution");
+      setText("sectorDistributionText", "Sektörel dağılım.", "Sectoral distribution.");
+      setText("geoDistributionTitle", "Coğrafi Dağılım", "Geographical Distribution");
+      setText("geoDistributionText", "Bölge bazlı portföy payı.", "Regional portfolio share.");
+      setText("riskAssessmentTitle", "Risk Skoru ve Değerlendirme", "Risk Score and Assessment");
+      setText("riskAssessmentText", "Portföy risk yorumu.", "Portfolio risk comment.");
+      setText("aiInsightTitle", "AI Finansal İçgörü", "AI Financial Insight");
+
+      document.title = `Admin | ${pageTitle()}`;
+    }
 
     function safeNumber(value) {
       const numberValue = Number(value);
@@ -624,6 +458,64 @@
       }
     }
 
+    function translateContractType(value) {
+      const raw = String(value || "").trim().toLowerCase();
+
+      if (raw === "danışmanlık" || raw === "danismanlik" || raw === "consulting") {
+        return L("Danışmanlık", "Consulting");
+      }
+
+      if (raw === "analiz" || raw === "analysis") {
+        return L("Analiz", "Analysis");
+      }
+
+      return value || "-";
+    }
+
+    function translateInvestmentName(name, companyName = "") {
+      const raw = String(name || "");
+
+      return raw
+        .replace(`${companyName} - Dijital Dönüşüm Fonu`, `${companyName} - ${L("Dijital Dönüşüm Fonu", "Digital Transformation Fund")}`)
+        .replace(`${companyName} - Likidite Yönetimi`, `${companyName} - ${L("Likidite Yönetimi", "Liquidity Management")}`)
+        .replace(`${companyName} - Operasyonel Verimlilik`, `${companyName} - ${L("Operasyonel Verimlilik", "Operational Efficiency")}`)
+        .replace("Dijital Dönüşüm Fonu", L("Dijital Dönüşüm Fonu", "Digital Transformation Fund"))
+        .replace("Likidite Yönetimi", L("Likidite Yönetimi", "Liquidity Management"))
+        .replace("Operasyonel Verimlilik", L("Operasyonel Verimlilik", "Operational Efficiency"));
+    }
+
+    function translatePlannedName(name) {
+      const raw = String(name || "");
+
+      if (raw === "Makine / Ekipman Yenileme") return L("Makine / Ekipman Yenileme", "Machinery / Equipment Renewal");
+      if (raw === "Bölgesel Büyüme Planı") return L("Bölgesel Büyüme Planı", "Regional Growth Plan");
+      if (raw === "Finansal Otomasyon") return L("Finansal Otomasyon", "Financial Automation");
+
+      return raw || L("Planlanan Yatırım", "Planned Investment");
+    }
+
+    function translateSectorLabel(label) {
+      const map = {
+        "Teknoloji": "Technology",
+        "Üretim": "Production",
+        "Likidite": "Liquidity",
+        "Operasyon": "Operations"
+      };
+
+      return isEnglish() ? (map[label] || label) : label;
+    }
+
+    function translateGeoLabel(label) {
+      const map = {
+        "Marmara": "Marmara",
+        "İç Anadolu": "Central Anatolia",
+        "Ege": "Aegean",
+        "Akdeniz": "Mediterranean"
+      };
+
+      return isEnglish() ? (map[label] || label) : label;
+    }
+
     function getCurrentCompany() {
       return allCompanies.find((company) => String(company.id) === String(selectedCompanyId)) || null;
     }
@@ -633,7 +525,7 @@
 
       document.querySelector("#selectedCompanyName").textContent = company ? company.name || "-" : "-";
       document.querySelector("#selectedCompanyTax").textContent = company ? company.taxNo || "-" : "-";
-      document.querySelector("#selectedCompanyContract").textContent = company ? company.contractType || "-" : "-";
+      document.querySelector("#selectedCompanyContract").textContent = company ? translateContractType(company.contractType) : "-";
       document.querySelector("#selectedCompanyTurnover").textContent = company ? formatCurrency(company.actualTurnover) : "-";
     }
 
@@ -645,18 +537,20 @@
           return Utils.healthScore(company);
         }
       } catch (error) {
-        console.warn("Utils.healthScore çalışmadı, varsayılan skor hesaplanıyor:", error);
+        console.warn("Utils.healthScore failed, default score is being calculated:", error);
       }
 
       const turnover = safeNumber(company.actualTurnover);
+
       if (turnover >= 10000000) return 86;
       if (turnover >= 5000000) return 76;
       if (turnover >= 1000000) return 68;
+
       return 58;
     }
 
     function generateFallbackInvestments(company) {
-      const companyName = company?.name || "Seçili Firma";
+      const companyName = company?.name || L("Seçili Firma", "Selected Company");
       const turnover = Math.max(safeNumber(company?.actualTurnover), 1000000);
       const healthScore = getCompanyHealthScore(company);
       const riskScore = Math.max(28, Math.min(88, 100 - healthScore + 34));
@@ -730,8 +624,8 @@
       }
 
       return {
-        riskScore: apiData.riskScore ?? fallback.riskScore,
-        healthScore: apiData.healthScore ?? fallback.healthScore,
+        riskScore: fallback.riskScore,
+        healthScore: fallback.healthScore,
         active: safeArray(apiData.active).length ? apiData.active : fallback.active,
         planned: safeArray(apiData.planned).length ? apiData.planned : fallback.planned,
         sector: apiData.sector?.labels && apiData.sector?.values ? apiData.sector : fallback.sector,
@@ -769,21 +663,30 @@
 
       if (riskScore >= 80) {
         return {
-          level: "Yüksek Risk",
-          text: "Yüksek risk: yatırım iştahı azaltılmalı, nakit pozisyonu korunmalı ve kredi/vade baskısı yakından izlenmelidir."
+          level: L("Yüksek Risk", "High Risk"),
+          text: L(
+            "Yüksek risk: yatırım iştahı azaltılmalı, nakit pozisyonu korunmalı ve kredi/vade baskısı yakından izlenmelidir.",
+            "High risk: investment appetite should be reduced, cash position should be protected, and credit/maturity pressure should be closely monitored."
+          )
         };
       }
 
       if (riskScore >= 60) {
         return {
-          level: "Orta Risk",
-          text: "Orta risk: portföy çeşitliliği korunmalı, planlanan yatırımlar nakit akışı ve borç vadeleriyle birlikte değerlendirilmelidir."
+          level: L("Orta Risk", "Medium Risk"),
+          text: L(
+            "Orta risk: portföy çeşitliliği korunmalı, planlanan yatırımlar nakit akışı ve borç vadeleriyle birlikte değerlendirilmelidir.",
+            "Medium risk: portfolio diversification should be maintained, and planned investments should be evaluated together with cash flow and debt maturities."
+          )
         };
       }
 
       return {
-        level: "Düşük Risk",
-        text: "Düşük risk: portföy dengeli görünmektedir; büyüme yatırımları kontrollü şekilde planlanabilir."
+        level: L("Düşük Risk", "Low Risk"),
+        text: L(
+          "Düşük risk: portföy dengeli görünmektedir; büyüme yatırımları kontrollü şekilde planlanabilir.",
+          "Low risk: the portfolio appears balanced; growth investments can be planned in a controlled manner."
+        )
       };
     }
 
@@ -796,28 +699,40 @@
 
       const totalMarket = active.reduce((sum, item) => sum + safeNumber(item.marketValue), 0);
       const totalBudget = planned.reduce((sum, item) => sum + safeNumber(item.budget), 0);
-      const companyName = company?.name || "Seçili firma";
+      const companyName = company?.name || L("Seçili firma", "Selected company");
 
       if (!active.length && !planned.length) {
-        return `${companyName} için henüz yatırım verisi bulunmuyor. Demo için aktif yatırım ve planlanan yatırım kalemleri eklenmelidir.`;
+        return L(
+          `${companyName} için henüz yatırım verisi bulunmuyor. Demo için aktif yatırım ve planlanan yatırım kalemleri eklenmelidir.`,
+          `No investment data is available for ${companyName} yet. Active and planned investment items should be added for the demo.`
+        );
       }
 
       if (riskScore >= 80) {
-        return `${companyName} için risk skoru yüksek. ${formatCurrency(totalBudget)} düzeyindeki planlanan yatırım bütçesi, mevcut piyasa değeri (${formatCurrency(totalMarket)}) ve nakit akışıyla birlikte yeniden önceliklendirilmelidir.`;
+        return L(
+          `${companyName} için risk skoru yüksek. ${formatCurrency(totalBudget)} düzeyindeki planlanan yatırım bütçesi, mevcut piyasa değeri (${formatCurrency(totalMarket)}) ve nakit akışıyla birlikte yeniden önceliklendirilmelidir.`,
+          `The risk score is high for ${companyName}. The planned investment budget of ${formatCurrency(totalBudget)} should be reprioritized together with current market value (${formatCurrency(totalMarket)}) and cash flow.`
+        );
       }
 
       if (healthScore >= 75 && riskScore < 65) {
-        return `${companyName} finansal sağlık açısından güçlü görünüyor. Mevcut portföy değeri ${formatCurrency(totalMarket)} seviyesinde; planlanan yatırımlar kontrollü büyüme senaryosu için uygundur.`;
+        return L(
+          `${companyName} finansal sağlık açısından güçlü görünüyor. Mevcut portföy değeri ${formatCurrency(totalMarket)} seviyesinde; planlanan yatırımlar kontrollü büyüme senaryosu için uygundur.`,
+          `${companyName} appears financially strong. Current portfolio value is ${formatCurrency(totalMarket)}; planned investments are suitable for a controlled growth scenario.`
+        );
       }
 
-      return `${companyName} için portföy izlenebilir seviyede. Risk skoru ve sağlık skoru birlikte değerlendirildiğinde, yüksek getirili yatırımlar için temkinli bütçe dağılımı önerilir.`;
+      return L(
+        `${companyName} için portföy izlenebilir seviyede. Risk skoru ve sağlık skoru birlikte değerlendirildiğinde, yüksek getirili yatırımlar için temkinli bütçe dağılımı önerilir.`,
+        `The portfolio for ${companyName} is at a monitorable level. Considering risk and health scores together, a cautious budget allocation is recommended for high-return investments.`
+      );
     }
 
     function renderCompanySelect() {
       const select = document.querySelector("#companySelect");
 
       if (!allCompanies.length) {
-        select.innerHTML = `<option value="">Firma bulunamadı</option>`;
+        select.innerHTML = `<option value="">${L("Firma bulunamadı", "No company found")}</option>`;
         selectedCompanyId = null;
         updateCompanySummary();
         return;
@@ -829,7 +744,7 @@
 
       select.innerHTML = allCompanies.map((company) => `
         <option value="${escapeHtml(company.id)}" ${String(company.id) === String(selectedCompanyId) ? "selected" : ""}>
-          ${escapeHtml(company.name || "İsimsiz Firma")}
+          ${escapeHtml(company.name || L("İsimsiz Firma", "Unnamed Company"))}
         </option>
       `).join("");
 
@@ -838,6 +753,8 @@
 
     function renderActiveInvestments(activeInvestments) {
       const wrapper = document.querySelector("#investmentCards");
+      const company = getCurrentCompany();
+      const companyName = company?.name || "";
 
       if (!activeInvestments.length) {
         wrapper.innerHTML = `
@@ -845,8 +762,8 @@
             <div class="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-primary-dark">
               <i data-lucide="landmark" class="h-8 w-8"></i>
             </div>
-            <h3>Aktif yatırım bulunamadı</h3>
-            <p>Firma portföyüne yatırım eklendiğinde burada görüntülenir.</p>
+            <h3>${L("Aktif yatırım bulunamadı", "No active investment found")}</h3>
+            <p>${L("Firma portföyüne yatırım eklendiğinde burada görüntülenir.", "Investments will be displayed here once added to the company portfolio.")}</p>
           </div>
         `;
         return;
@@ -863,12 +780,13 @@
           <article class="investment-card p-5">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-2">
-                <div class="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-50 text-primary-dark">
+                <div class="investment-icon-box total-icon-box grid h-10 w-10 place-items-center rounded-2xl">
                   <i data-lucide="briefcase-business" class="h-5 w-5"></i>
                 </div>
+
                 <div>
-                  <h3 class="font-black text-text-dark">${escapeHtml(item.name || "Yatırım")}</h3>
-                  <p class="text-xs font-bold text-text-secondary">Aktif portföy kalemi</p>
+                  <h3 class="font-black text-text-dark">${escapeHtml(translateInvestmentName(item.name || L("Yatırım", "Investment"), companyName))}</h3>
+                  <p class="text-xs font-bold text-text-secondary">${L("Aktif portföy kalemi", "Active portfolio item")}</p>
                 </div>
               </div>
 
@@ -879,23 +797,24 @@
 
             <div class="mt-5 grid gap-3 sm:grid-cols-2">
               <div class="rounded-2xl bg-bg-main p-4">
-                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Yatırım Tutarı</p>
+                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">${L("Yatırım Tutarı", "Investment Amount")}</p>
                 <p class="mt-1 text-lg font-black text-text-dark">${formatCurrency(amount)}</p>
               </div>
 
               <div class="rounded-2xl bg-bg-main p-4">
-                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Piyasa Değeri</p>
+                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">${L("Piyasa Değeri", "Market Value")}</p>
                 <p class="mt-1 text-lg font-black text-text-dark">${formatCurrency(marketValue)}</p>
               </div>
             </div>
 
-            <div class="mt-4 rounded-2xl border border-slate-100 bg-white p-4 dark:bg-slate-900">
+            <div class="investment-spark-box mt-4 rounded-2xl p-4">
               <div class="mb-2 flex items-center justify-between">
-                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">Değer Eğilimi</p>
+                <p class="text-xs font-black uppercase tracking-wide text-text-secondary">${L("Değer Eğilimi", "Value Trend")}</p>
                 <p class="text-xs font-black ${gain >= 0 ? "text-primary-dark" : "text-red-600"}">
                   ${gain >= 0 ? "+" : ""}${formatCurrency(gain)}
                 </p>
               </div>
+
               ${spark(item.spark)}
             </div>
           </article>
@@ -912,8 +831,8 @@
             <div class="grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-text-dark">
               <i data-lucide="calendar-check" class="h-8 w-8"></i>
             </div>
-            <h3>Planlanan yatırım bulunamadı</h3>
-            <p>Uzun vadeli yatırım planları eklendiğinde burada listelenir.</p>
+            <h3>${L("Planlanan yatırım bulunamadı", "No planned investment found")}</h3>
+            <p>${L("Uzun vadeli yatırım planları eklendiğinde burada listelenir.", "Long-term investment plans will be listed here once added.")}</p>
           </div>
         `;
         return;
@@ -923,15 +842,15 @@
         <div class="planned-row">
           <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <h3 class="font-black text-text-dark">${escapeHtml(item.name || "Planlanan Yatırım")}</h3>
+              <h3 class="font-black text-text-dark">${escapeHtml(translatePlannedName(item.name))}</h3>
               <p class="mt-1 text-sm font-semibold text-text-secondary">
-                Dönem: ${escapeHtml(item.quarter || "-")}
+                ${L("Dönem", "Period")}: ${escapeHtml(item.quarter || "-")}
               </p>
             </div>
 
             <div class="flex flex-wrap gap-2">
               <span class="badge badge-info">${formatCurrency(item.budget)}</span>
-              <span class="badge badge-success">${formatPercent(item.expectedReturn)} beklenen getiri</span>
+              <span class="badge badge-success">${formatPercent(item.expectedReturn)} ${L("beklenen getiri", "expected return")}</span>
             </div>
           </div>
         </div>
@@ -975,14 +894,17 @@
       }
     }
 
-    function getChartTextColor() {
-      const isDark =
+    function isDarkMode() {
+      return (
         document.body.classList.contains("dark") ||
         document.documentElement.classList.contains("dark") ||
-        document.documentElement.dataset.theme === "dark" ||
-        document.body.dataset.theme === "dark";
+        document.body.dataset.theme === "dark" ||
+        document.documentElement.dataset.theme === "dark"
+      );
+    }
 
-      return isDark ? "#F8FAFC" : "#1E3A46";
+    function getChartTextColor() {
+      return isDarkMode() ? "#F8FAFC" : "#1E3A46";
     }
 
     function createDoughnutChart(canvas, labels, values) {
@@ -1080,26 +1002,30 @@
 
       chartInstances.sector = createDoughnutChart(
         document.querySelector("#sectorChart"),
-        safeArray(sector.labels),
+        safeArray(sector.labels).map(translateSectorLabel),
         safeArray(sector.values).map(safeNumber)
       );
 
       chartInstances.geo = createBarChart(
         document.querySelector("#geoChart"),
-        safeArray(geography.labels),
+        safeArray(geography.labels).map(translateGeoLabel),
         safeArray(geography.values).map(safeNumber),
-        "Pay"
+        L("Pay", "Share")
       );
 
       chartInstances.planned = createBarChart(
         document.querySelector("#plannedChart"),
-        planned.map((item) => item.name || "Yatırım"),
+        planned.map((item) => translatePlannedName(item.name || L("Yatırım", "Investment"))),
         planned.map((item) => safeNumber(item.expectedReturn)),
-        "Tahmini Getiri"
+        L("Tahmini Getiri", "Estimated Return")
       );
     }
 
     function renderInvestmentPage(data) {
+      lastInvestmentData = data;
+
+      applyStaticTexts();
+      updateCompanySummary();
       renderMetrics(data);
       renderRisk(data);
       renderActiveInvestments(safeArray(data.active));
@@ -1117,13 +1043,17 @@
           <div class="grid h-16 w-16 place-items-center rounded-full bg-red-50 text-red-600">
             <i data-lucide="building-2" class="h-8 w-8"></i>
           </div>
-          <h3>Firma bulunamadı</h3>
-          <p>Yatırım ekranının dinamik çalışması için önce Firmalar sayfasından firma eklenmelidir.</p>
+          <h3>${L("Firma bulunamadı", "No company found")}</h3>
+          <p>${L("Yatırım ekranının dinamik çalışması için önce Firmalar sayfasından firma eklenmelidir.", "A company must be added from the Companies page for the investment screen to work dynamically.")}</p>
         </div>
       `;
 
       document.querySelector("#plannedCards").innerHTML = "";
-      document.querySelector("#aiInsight").textContent = "Firma bulunamadığı için yatırım analizi oluşturulamadı.";
+      document.querySelector("#aiInsight").textContent = L(
+        "Firma bulunamadığı için yatırım analizi oluşturulamadı.",
+        "Investment analysis could not be generated because no company was found."
+      );
+
       lucide.createIcons();
     }
 
@@ -1148,16 +1078,16 @@
 
         await loadInvestmentsForSelectedCompany();
       } catch (error) {
-        console.error("Firmalar yüklenirken hata oluştu:", error);
+        console.error("Companies could not be loaded:", error);
 
         allCompanies = [];
         renderCompanySelect();
         renderEmptyCompaniesState();
 
         if (window.Toast) {
-          Toast.show("Firmalar yüklenirken hata oluştu.", {
+          Toast.show(L("Firmalar yüklenirken hata oluştu.", "An error occurred while loading companies."), {
             type: "danger",
-            title: "Hata"
+            title: L("Hata", "Error")
           });
         }
       }
@@ -1178,35 +1108,52 @@
         const data = mergeInvestmentData(apiData, company);
         renderInvestmentPage(data);
       } catch (error) {
-        console.warn("Api.investments verisi alınamadı, firma bazlı demo yatırım verisi üretildi:", error);
+        console.warn("Investment data could not be retrieved, company-based demo investment data was generated:", error);
 
         const fallbackData = generateFallbackInvestments(company);
         renderInvestmentPage(fallbackData);
 
         if (window.Toast) {
-          Toast.show("Bu firma için kayıtlı yatırım verisi bulunamadı. Demo veri gösteriliyor.", {
+          Toast.show(L(
+            "Bu firma için kayıtlı yatırım verisi bulunamadı. Demo veri gösteriliyor.",
+            "No registered investment data was found for this company. Demo data is being shown."
+          ), {
             type: "warning",
-            title: "Demo veri"
+            title: L("Demo veri", "Demo data")
           });
         }
       }
     }
 
-    document.querySelector("#companySelect").addEventListener("change", async (event) => {
-      selectedCompanyId = event.target.value;
-      await loadInvestmentsForSelectedCompany();
-    });
+    function bindEvents() {
+      document.querySelector("#companySelect").addEventListener("change", async (event) => {
+        selectedCompanyId = event.target.value;
+        await loadInvestmentsForSelectedCompany();
+      });
+    }
 
-    document.addEventListener("click", () => {
-      window.setTimeout(() => {
-        const company = getCurrentCompany();
-        if (company) {
-          loadInvestmentsForSelectedCompany();
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+
+        renderLayout();
+        applyStaticTexts();
+        renderCompanySelect();
+        bindEvents();
+
+        if (lastInvestmentData) {
+          renderInvestmentPage(lastInvestmentData);
         }
-      }, 50);
-    });
 
-    loadCompanies();
+        lucide.createIcons();
+      };
+    }
+
+    applyStaticTexts();
+    bindEvents();
+    window.setTimeout(() => loadCompanies(), 0);
   </script>
 </body>
 </html>

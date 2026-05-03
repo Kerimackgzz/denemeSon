@@ -10756,3 +10756,6 @@
 2026-05-03 05:33:15,865 INFO 1 change detected
 2026-05-03 05:33:16,273 INFO 1 change detected
 2026-05-03 05:33:16,683 INFO 1 change detected
+2026-05-03 07:38:58,914 INFO Login: admin@prosicht.com
+2026-05-03 07:41:21,632 ERROR Ollama hatasý (qwen3.6:35b-a3b): timed out
+2026-05-03 07:41:22,861 ERROR Ollama hatasý (qwen3.6:35b-a3b): timed out

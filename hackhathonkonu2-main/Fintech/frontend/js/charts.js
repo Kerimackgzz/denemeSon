@@ -21,7 +21,8 @@
   }
 
   function moneyTicks(value) {
-    return new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+    const locale = window.I18n?.locale === "en" ? "en-US" : "tr-TR";
+    return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
   }
 
   function line(canvas, labels, values, label = "Gelir") {

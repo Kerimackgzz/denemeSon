@@ -2,89 +2,97 @@
   const STORAGE_KEY = "prosichtMockState";
   const defaults = {};
 
-  defaults.companies = [
-    {
-      id: "cmp-1",
-      name: "Nova Tekstil A.Ş.",
-      taxNo: "1234567890",
-      tradeRegistryNo: "IST-448210",
-      foundedAt: "2014-03-12",
-      sector: "Tekstil ve ihracat",
-      contactName: "Selin Arman",
-      phone: "+90 212 555 10 20",
-      email: "selin@novatekstil.com",
-      address: "Maslak, Büyükdere Cd. No: 42, İstanbul",
-      branches: ["Bursa üretim tesisi", "İzmir lojistik deposu"],
-      estimatedTurnover: 98000000,
-      actualTurnover: 93500000,
-      contractValue: 1250000,
-      contractStart: "2026-01-01",
-      contractEnd: "2026-12-31",
-      contractType: "Analiz",
-      subsidiaries: ["Nova Dış Ticaret Ltd."],
-      group: "Nova Holding",
-      score: 82,
-      status: "Aktif",
-      lat: 41.109,
-      lng: 29.019
-    },
-    {
-      id: "cmp-2",
-      name: "Mavi Lojistik Ltd.",
-      taxNo: "2345678901",
-      tradeRegistryNo: "ANK-829155",
-      foundedAt: "2018-07-02",
-      sector: "Lojistik",
-      contactName: "Baran Kaya",
-      phone: "+90 312 555 22 18",
-      email: "baran@mavilojistik.com",
-      address: "Söğütözü Mah. 2180. Cad. No: 7, Ankara",
-      branches: ["Konya aktarma merkezi"],
-      estimatedTurnover: 54000000,
-      actualTurnover: 49800000,
-      contractValue: 720000,
-      contractStart: "2025-11-15",
-      contractEnd: "2026-11-15",
-      contractType: "Rapor",
-      subsidiaries: [],
-      group: "",
-      score: 71,
-      status: "Aktif",
-      lat: 39.913,
-      lng: 32.787
-    },
-    {
-      id: "cmp-3",
-      name: "Atlas Enerji Sanayi A.Ş.",
-      taxNo: "3456789012",
-      tradeRegistryNo: "IZM-102774",
-      foundedAt: "2011-10-20",
-      sector: "Enerji",
-      contactName: "Derya Güven",
-      phone: "+90 232 555 74 91",
-      email: "derya@atlasenerji.com",
-      address: "Alsancak, Şehitler Cd. No: 18, İzmir",
-      branches: ["Manisa saha ofisi", "Aydın güneş santrali"],
-      estimatedTurnover: 172000000,
-      actualTurnover: 181400000,
-      contractValue: 2100000,
-      contractStart: "2026-02-01",
-      contractEnd: "2027-02-01",
-      contractType: "Sistem",
-      subsidiaries: ["Atlas Solar A.Ş.", "Atlas Bakım Ltd."],
-      group: "Atlas Grup",
-      score: 89,
-      status: "Aktif",
-      lat: 38.438,
-      lng: 27.143
-    }
-  ];
+ defaults.companies = [
+  {
+    id: "cmp-1",
+    name: "Nova Tekstil A.Ş.",
+    taxNo: "1234567890",
+    tradeRegistryNo: "IST-448210",
+    foundedAt: "2014-03-12",
+    sector: "Tekstil ve ihracat",
+    contactName: "Selin Arman",
+    phone: "+90 212 555 10 20",
+    email: "selin@novatekstil.com",
+    address: "Maslak, Büyükdere Cd. No: 42, İstanbul",
+    branches: ["Bursa üretim tesisi", "İzmir lojistik deposu"],
+    estimatedTurnover: 98000000,
+    actualTurnover: 93500000,
+    contractValue: 1250000,
+    contractStart: "2026-01-01",
+    contractEnd: "2026-12-31",
+    contractType: "Analiz",
+    subsidiaries: ["Nova Dış Ticaret Ltd."],
+    group: "Nova Holding",
+    score: 82,
+    status: "Aktif",
+    lat: 41.109,
+    lng: 29.019
+  },
+  {
+    id: "cmp-3",
+    name: "Atlas Enerji Sanayi A.Ş.",
+    taxNo: "3456789012",
+    tradeRegistryNo: "IZM-102774",
+    foundedAt: "2011-10-20",
+    sector: "Enerji",
+    contactName: "Derya Güven",
+    phone: "+90 232 555 74 91",
+    email: "derya@atlasenerji.com",
+    address: "Alsancak, Şehitler Cd. No: 18, İzmir",
+    branches: ["Manisa saha ofisi", "Aydın güneş santrali"],
+    estimatedTurnover: 172000000,
+    actualTurnover: 181400000,
+    contractValue: 2100000,
+    contractStart: "2026-02-01",
+    contractEnd: "2027-02-01",
+    contractType: "Sistem",
+    subsidiaries: ["Atlas Solar A.Ş.", "Atlas Bakım Ltd."],
+    group: "Atlas Grup",
+    score: 89,
+    status: "Aktif",
+    lat: 38.438,
+    lng: 27.143
+  }
+];
 
-  defaults.pendingCompanies = [
-    { id: "pen-1", name: "Delta Gıda A.Ş.", contactName: "Ece Nalbant", email: "ece@deltagida.com", taxNo: "4567890123", createdAt: "2026-05-01T09:20:00", status: "Bekliyor" },
-    { id: "pen-2", name: "Kuzey Yazılım Ltd.", contactName: "Mert Uslu", email: "mert@kuzey.dev", taxNo: "5678901234", createdAt: "2026-05-01T15:45:00", status: "Bekliyor" },
-    { id: "pen-3", name: "Terra Medikal A.Ş.", contactName: "Ayşe Çelik", email: "ayse@terramedikal.com", taxNo: "6789012345", createdAt: "2026-05-02T08:10:00", status: "Bekliyor" }
-  ];
+ defaults.pendingCompanies = [
+  {
+    id: "pen-mavi",
+    name: "Mavi Lojistik Ltd.",
+    contactName: "Baran Kaya",
+    email: "baran@mavilojistik.com",
+    taxNo: "2345678901",
+    createdAt: "2026-05-03T09:45:00",
+    status: "Bekliyor"
+  },
+  {
+    id: "pen-1",
+    name: "Delta Gıda A.Ş.",
+    contactName: "Ece Nalbant",
+    email: "ece@deltagida.com",
+    taxNo: "4567890123",
+    createdAt: "2026-05-01T09:20:00",
+    status: "Bekliyor"
+  },
+  {
+    id: "pen-2",
+    name: "Kuzey Yazılım Ltd.",
+    contactName: "Mert Uslu",
+    email: "mert@kuzey.dev",
+    taxNo: "5678901234",
+    createdAt: "2026-05-01T15:45:00",
+    status: "Bekliyor"
+  },
+  {
+    id: "pen-3",
+    name: "Terra Medikal A.Ş.",
+    contactName: "Ayşe Çelik",
+    email: "ayse@terramedikal.com",
+    taxNo: "6789012345",
+    createdAt: "2026-05-02T08:10:00",
+    status: "Bekliyor"
+  }
+];
 
   const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null") || {};
   const companies = saved.companies || defaults.companies;
@@ -241,11 +249,37 @@
 
   const logs = saved.logs || [...seededLogs, ...generatedLogs];
 
-  const users = saved.users || [
-    { id: "usr-admin", email: "admin@prosicht.com", password: "admin123", name: "Pro Sicht Admin", role: "admin", approvalStatus: "approved", unlockedFeatures: ["all_premium"] },
-    { id: "usr-demo", email: "user@firma.com", password: "user123", name: "Firma Yetkilisi", role: "user", companyId: "cmp-1", approvalStatus: "approved", unlockedFeatures: [] },
-    { id: "usr-pending", email: "pending@firma.com", password: "user123", name: "Onay Bekleyen Yetkili", role: "user", companyId: "pending-demo", approvalStatus: "pending", unlockedFeatures: [] }
-  ];
+ const users = saved.users || [
+  {
+    id: "usr-admin",
+    email: "admin@prosicht.com",
+    password: "admin123",
+    name: "Pro Sicht Admin",
+    role: "admin",
+    approvalStatus: "approved",
+    unlockedFeatures: ["all_premium"]
+  },
+  {
+    id: "usr-nova",
+    email: "selin@novatekstil.com",
+    password: "user123",
+    name: "Selin Arman",
+    role: "user",
+    companyId: "cmp-1",
+    approvalStatus: "approved",
+    unlockedFeatures: []
+  },
+  {
+    id: "usr-mavi",
+    email: "baran@mavilojistik.com",
+    password: "user123",
+    name: "Baran Kaya",
+    role: "user",
+    companyId: "pending-demo",
+    approvalStatus: "pending",
+    unlockedFeatures: []
+  }
+];
 
   function save() {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({

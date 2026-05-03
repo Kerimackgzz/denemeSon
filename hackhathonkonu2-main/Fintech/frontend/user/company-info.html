@@ -12,7 +12,7 @@
 <body data-requires-role="user">
   <div id="userPage"></div>
   <template id="pageTemplate">
-    <div id="approvalAlert" class="mb-5 hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">Firmanız admin onayı bekliyor. Onaylandığında tüm özelliklere erişebileceksiniz.</div>
+    <div id="approvalAlert" class="mb-5 hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">Firma bilgileriniz admin onayına gönderildi. Onaylandığında firma erişiminiz açılacaktır.</div>
     <section class="grid gap-5 xl:grid-cols-[1fr_340px]">
       <form id="companyForm" class="user-card grid gap-4 p-5 md:grid-cols-2" novalidate>
         <div data-field><label class="field-label">Şirket unvanı</label><input class="input" name="name" data-validate="required"></div>
@@ -22,7 +22,12 @@
         <div data-field><label class="field-label">Telefon</label><input class="input" name="phone" data-validate="required|phone"></div>
         <div data-field><label class="field-label">E-posta</label><input class="input" name="email" data-validate="required|email"></div>
         <div data-field class="md:col-span-2"><label class="field-label">Adres</label><textarea class="textarea" name="address" data-validate="required"></textarea></div>
-        <div class="md:col-span-2 flex justify-end"><button class="btn btn-primary" type="submit"><i data-lucide="save" class="h-5 w-5"></i> Bilgileri Güncelle</button></div>
+        <div class="md:col-span-2 flex justify-end">
+          <button class="btn btn-primary" type="submit">
+            <i data-lucide="send" class="h-5 w-5"></i>
+            Onay Talebi Gönder
+          </button>
+        </div>
       </form>
       <aside class="user-card p-5">
         <h2 class="text-xl font-black text-text-dark">Belgeyle Otomatik Doldur</h2>
@@ -36,7 +41,7 @@
       </aside>
     </section>
   </template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/validation.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/ocr-upload.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/user-layout.js"></script>
+  <script src="../js/i18n-locales.js"></script><script src="../js/i18n.js"></script><script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/validation.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/ocr-upload.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/user-layout.js"></script>
   <script>
     UserLayout.render({ active: "company-info.html", title: "Firma Bilgilerim", subtitle: "Kayıt ve güncelleme talepleriniz admin onayına düşer", content: document.querySelector("#pageTemplate").innerHTML });
     const form = document.querySelector("#companyForm");
@@ -50,7 +55,7 @@
       event.preventDefault();
       if (!Validation.validateForm(form)) return;
       await Api.updateMyCompany(Object.fromEntries(new FormData(form).entries()));
-      Toast.show("Bilgileriniz alındı. Güncelleme talebi admin onayına gönderildi.", { type: "success" });
+      Toast.show(I18n.l("Bilgileriniz alındı. Güncelleme talebi admin onayına gönderildi.", "Your information has been received. The update request was sent for admin approval."), { type: "success" });
       document.querySelector("#approvalAlert").classList.remove("hidden");
     });
   </script>

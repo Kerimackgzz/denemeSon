@@ -24,8 +24,8 @@
 }
 
 .admin-logo img {
-  width: 180px;
-  max-height: 180px;
+  width: 260px;
+  max-height: 108px;
   object-fit: contain;
 }
 
@@ -681,11 +681,13 @@ body.dark .planned-icon-box svg {
     padding: 1rem;
   }
 
+  @media (max-width: 1100px) {
   .admin-logo img {
-    width: 56px;
-    height: 56px;
+    width: 70px;
+    height: 70px;
     object-fit: contain;
   }
+}
 
   .nav-group-title,
   .admin-nav span,

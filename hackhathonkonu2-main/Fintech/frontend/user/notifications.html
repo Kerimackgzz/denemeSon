@@ -5,19 +5,343 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kullanıcı | Bildirimler</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
-  <script src="https://cdn.tailwindcss.com"></script><script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="../css/components.css"><link rel="stylesheet" href="../css/user.css">
+
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2DBE8E',
+            'primary-dark': '#1F8F6A',
+            'text-dark': '#1E3A46',
+            'text-secondary': '#4A4A4A',
+            'bg-main': '#F8FAFB',
+            'bg-alt': '#F2F2F2'
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/user.css">
 </head>
+
 <body data-requires-role="user">
   <div id="userPage"></div>
-  <template id="pageTemplate"><section class="grid gap-4" id="notificationList"></section></template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/user-layout.js"></script>
+
+  <template id="pageTemplate">
+    <section class="grid gap-4" id="notificationList"></section>
+  </template>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/user-layout.js"></script>
+
   <script>
-    UserLayout.render({ active: "notifications.html", title: "Bildirimler", subtitle: "Premium, sözleşme ve sistem mesajları", actions: '<button class="btn btn-primary" id="markRead"><i data-lucide="check-check" class="h-5 w-5"></i> Tümünü okundu işaretle</button>', content: document.querySelector("#pageTemplate").innerHTML });
-    function icon(type){return type==="premium"?"gem":type==="contract"?"file-clock":"bell";}
-    async function load(){const rows=await Api.notifications();const list=document.querySelector("#notificationList");if(!rows.length){list.innerHTML='<div class="empty-state"><h3>Henüz bildirim yok</h3><p>Premium talepleri ve sistem mesajları burada görünür.</p></div>';return;}list.innerHTML=rows.map(n=>`<article class="notification-item ${n.read?"":"is-unread"}"><div class="notification-icon"><i data-lucide="${icon(n.type)}"></i></div><div><h2 class="font-black text-text-dark">${n.title}</h2><p class="mt-1 text-sm font-medium text-text-secondary">${n.message}</p><p class="mt-2 text-xs font-black text-primary-dark">${Utils.formatDate(n.createdAt)}</p></div><span class="badge ${n.read?"badge-info":"badge-success"}">${n.read?"Okundu":"Yeni"}</span></article>`).join("");lucide.createIcons();}
-    document.querySelector("#markRead").addEventListener("click",async()=>{await Api.markNotificationsRead();Toast.show("Tüm bildirimler okundu işaretlendi.",{type:"success"});load();});
+    let currentNotifications = [];
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function L(tr, en) {
+      return isEnglish() ? en : tr;
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+
+      try {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return Utils.formatDate(value);
+        }
+
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(date);
+      } catch {
+        return Utils.formatDate(value);
+      }
+    }
+
+    function pageTitle() {
+      return L("Bildirimler", "Notifications");
+    }
+
+    function pageSubtitle() {
+      return L(
+        "Premium, sözleşme ve sistem mesajları",
+        "Premium, contract and system messages"
+      );
+    }
+
+    function markReadButtonHtml() {
+      return `
+        <button class="btn btn-primary" id="markRead" type="button">
+          <i data-lucide="check-check" class="h-5 w-5"></i>
+          <span id="markReadText">${L("Tümünü okundu işaretle", "Mark all as read")}</span>
+        </button>
+      `;
+    }
+
+    function renderLayout() {
+      UserLayout.render({
+        active: "notifications.html",
+        title: pageTitle(),
+        subtitle: pageSubtitle(),
+        actions: markReadButtonHtml(),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    function icon(type) {
+      if (type === "premium") return "gem";
+      if (type === "contract") return "file-clock";
+      return "bell";
+    }
+
+    function translateNotificationTitle(title) {
+      const raw = String(title || "").trim();
+
+      const map = {
+        "Premium talebiniz reddedildi": "Your premium request was rejected",
+        "Premium talebiniz reddedildi!": "Your premium request was rejected",
+        "Premium talebiniz reddedildi?": "Your premium request was rejected",
+        "Premium talebiniz onaylandı": "Your premium request was approved",
+        "Premium talebiniz onaylandı!": "Your premium request was approved",
+        "Premium talebiniz onaylandı?": "Your premium request was approved",
+        "Sözleşme yenileme tarihi yaklaşıyor": "Contract renewal date is approaching",
+        "Sistem bildirimi": "System notification",
+        "Firma kaydınız onaylandı": "Your company registration was approved",
+        "Firma kaydınız reddedildi": "Your company registration was rejected"
+      };
+
+      if (!isEnglish()) {
+        return raw
+          .replace("onayland?", "onaylandı")
+          .replace("reddedildi?", "reddedildi");
+      }
+
+      return map[raw] || raw;
+    }
+
+    function translateNotificationMessage(message) {
+      const raw = String(message || "").trim();
+
+      const map = {
+        "Talebiniz ?u an onaylanamad?.": "Your request could not be approved at this time.",
+        "Talebiniz şu an onaylanamadı.": "Your request could not be approved at this time.",
+        "Talebiniz şu an onaylanamadı": "Your request could not be approved at this time.",
+        "Premium Bundle paketi aktive edildi.": "Premium Bundle package has been activated.",
+        "Temel Analiz paketi aktive edildi.": "Basic Analysis package has been activated.",
+        "Premium paketiniz aktive edildi.": "Your premium package has been activated.",
+        "Sözleşme bitiş tarihiniz yaklaşıyor.": "Your contract end date is approaching.",
+        "Firma erişiminiz açıldı.": "Your company access has been enabled.",
+        "Sistem mesajınız var.": "You have a system message."
+      };
+
+      if (!isEnglish()) {
+        return raw
+          .replace("?u", "şu")
+          .replace("onaylanamad?.", "onaylanamadı.")
+          .replace("onayland?", "onaylandı");
+      }
+
+      return map[raw] || raw;
+    }
+
+    function translateType(type) {
+      const raw = String(type || "").toLowerCase();
+
+      if (raw === "premium") return L("Premium", "Premium");
+      if (raw === "contract") return L("Sözleşme", "Contract");
+      if (raw === "system") return L("Sistem", "System");
+
+      return L("Bildirim", "Notification");
+    }
+
+    function applyStaticTexts() {
+      document.documentElement.lang = isEnglish() ? "en" : "tr";
+      document.title = `${L("Kullanıcı", "User")} | ${pageTitle()}`;
+
+      document.querySelectorAll("[data-lang-toggle]").forEach((node) => {
+        node.textContent = isEnglish() ? "EN" : "TR";
+      });
+
+      const markReadText = document.querySelector("#markReadText");
+      if (markReadText) {
+        markReadText.textContent = L("Tümünü okundu işaretle", "Mark all as read");
+      }
+
+      translateUserSidebar();
+      lucide.createIcons();
+    }
+
+    function translateUserSidebar() {
+      const links = document.querySelectorAll(".user-sidebar a, .user-nav a, aside a, nav a");
+
+      links.forEach((link) => {
+        const textNode = link.querySelector("span");
+        if (!textNode) return;
+
+        const original = textNode.dataset.originalText || textNode.textContent.trim();
+        textNode.dataset.originalText = original;
+
+        const lower = original.toLowerCase();
+
+        if (lower === "home" || lower === "ana sayfa") textNode.textContent = L("Ana Sayfa", "home");
+        else if (lower === "companies" || lower === "firmalar") textNode.textContent = L("firmalar", "companies");
+        else if (lower === "financialreport" || lower === "financial report" || lower === "finansal rapor") textNode.textContent = L("financialReport", "financialReport");
+        else if (lower === "premium") textNode.textContent = "premium";
+        else if (lower === "notifications" || lower === "bildirimler") textNode.textContent = L("notifications", "notifications");
+        else if (lower === "logout" || lower === "çıkış") textNode.textContent = L("logout", "logout");
+      });
+
+      document.querySelectorAll("p, h1, h2, h3, button, span").forEach((node) => {
+        if (node.children.length) return;
+
+        const text = node.textContent.trim();
+
+        if (text === "User") node.textContent = L("Kullanıcı", "User");
+        if (text === "Kullanıcı") node.textContent = L("Kullanıcı", "User");
+        if (text === "Demo verisi") node.textContent = L("Demo verisi", "Demo data");
+      });
+    }
+
+    function emptyState() {
+      return `
+        <div class="empty-state">
+          <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-400/15 text-primary-dark">
+            <i data-lucide="bell-off" class="h-8 w-8"></i>
+          </div>
+
+          <h3>${L("Henüz bildirim yok", "No notifications yet")}</h3>
+
+          <p>
+            ${L(
+              "Premium talepleri ve sistem mesajları burada görünür.",
+              "Premium requests and system messages will appear here."
+            )}
+          </p>
+        </div>
+      `;
+    }
+
+    function renderNotifications(rows) {
+      currentNotifications = Array.isArray(rows) ? rows : [];
+
+      const list = document.querySelector("#notificationList");
+
+      if (!currentNotifications.length) {
+        list.innerHTML = emptyState();
+        lucide.createIcons();
+        return;
+      }
+
+      list.innerHTML = currentNotifications.map((notification) => {
+        const read = Boolean(notification.read);
+
+        return `
+          <article class="notification-item ${read ? "" : "is-unread"}">
+            <div class="notification-icon">
+              <i data-lucide="${icon(notification.type)}"></i>
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-black text-text-dark">
+                  ${safeText(translateNotificationTitle(notification.title))}
+                </h2>
+
+                <span class="badge badge-info">
+                  ${safeText(translateType(notification.type))}
+                </span>
+              </div>
+
+              <p class="mt-1 text-sm font-medium text-text-secondary">
+                ${safeText(translateNotificationMessage(notification.message))}
+              </p>
+
+              <p class="mt-2 text-xs font-black text-primary-dark">
+                ${safeText(formatDate(notification.createdAt))}
+              </p>
+            </div>
+
+            <span class="badge ${read ? "badge-info" : "badge-success"}">
+              ${read ? L("Okundu", "Read") : L("Yeni", "New")}
+            </span>
+          </article>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    async function load() {
+      const rows = await Api.notifications();
+      renderNotifications(rows);
+      applyStaticTexts();
+    }
+
+    function bindEvents() {
+      document.querySelector("#markRead").addEventListener("click", async () => {
+        await Api.markNotificationsRead();
+
+        Toast.show(L(
+          "Tüm bildirimler okundu işaretlendi.",
+          "All notifications were marked as read."
+        ), {
+          type: "success"
+        });
+
+        load();
+      });
+
+      document.querySelectorAll("[data-lang-toggle], #langToggle, [data-lang-button]").forEach((button) => {
+        button.closest("button")?.addEventListener("click", () => {
+          setTimeout(() => {
+            applyStaticTexts();
+            renderNotifications(currentNotifications);
+          }, 0);
+        });
+      });
+    }
+
+    renderLayout();
+    applyStaticTexts();
+    bindEvents();
     load();
   </script>
 </body>

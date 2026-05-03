@@ -13,29 +13,102 @@
   <div id="userPage"></div>
   <template id="pageTemplate">
     <section class="user-hero"><h2 class="text-3xl font-black">Premium ile finansal kararları hızlandırın</h2><p class="mt-2 max-w-3xl text-white/82">AI Analiz, Uzman Görüşü ve On Sunum talepleriniz admin onayına düşer; onay sonrası erişiminiz açılır.</p></section>
+    <section id="premiumRequestStatusPanel" class="mt-5 hidden user-card p-5"></section>
     <section id="packageGrid" class="mt-5 grid gap-5 lg:grid-cols-3"></section>
     <div class="modal-backdrop" id="checkoutModal">
       <section class="modal-panel max-w-2xl">
         <div class="premium-modal-header p-5"><h2 class="text-2xl font-black">Talep Onayı</h2><p class="mt-2 text-white/80" id="checkoutTitle"></p></div>
         <form id="checkoutForm" class="grid gap-4 p-5">
-          <div class="grid gap-4 md:grid-cols-2"><input class="input" placeholder="Kart üzerindeki ad" data-validate="required"><input class="input" placeholder="Kart no (mock)" data-validate="required"></div>
+          <div class="grid gap-4 md:grid-cols-2"><input class="input" placeholder="Kart üzerindeki ad" data-i18n-placeholder="Kart üzerindeki ad" data-validate="required"><input class="input" placeholder="Kart no (mock)" data-i18n-placeholder="Kart no (mock)" data-validate="required"></div>
           <div class="grid gap-4 md:grid-cols-2"><input class="input" placeholder="AA/YY" data-validate="required"><input class="input" placeholder="CVV" data-validate="required"></div>
           <div class="flex justify-end gap-2"><button class="btn btn-secondary" type="button" id="cancelCheckout">Vazgeç</button><button class="btn btn-primary" type="submit">Talep Gönder</button></div>
         </form>
       </section>
     </div>
   </template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/validation.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/premium-modal.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/user-layout.js"></script>
+  <script src="../js/i18n-locales.js"></script><script src="../js/i18n.js"></script><script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/validation.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/premium-modal.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/user-layout.js"></script>
   <script>
     let selectedPackage = null;
+    let premiumPackages = [];
     UserLayout.render({ active: "premium.html", title: "Premium", subtitle: "Paket seçimi ve satın alma talep akışı", content: document.querySelector("#pageTemplate").innerHTML });
+    function normalizePremiumStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+
+      if (raw === "onaylandı" || raw === "onaylandi" || raw === "approved") return "approved";
+      if (raw === "reddedildi" || raw === "rejected" || raw === "red") return "rejected";
+
+      return "pending";
+    }
+
+    function currentUserPremiumRequests() {
+      const user = JSON.parse(localStorage.getItem("authUser") || "null");
+      const requests = Array.isArray(MockData.premiumRequests) ? MockData.premiumRequests : [];
+
+      return requests.filter((request) => {
+        return (
+          String(request.userId || "") === String(user?.id || "") ||
+          String(request.companyId || "") === String(user?.companyId || "")
+        );
+      });
+    }
+
+    function renderPremiumRequestStatusPanel() {
+      const panel = document.querySelector("#premiumRequestStatusPanel");
+      if (!panel) return;
+
+      const request = currentUserPremiumRequests()[0];
+
+      if (!request) {
+        panel.classList.add("hidden");
+        panel.innerHTML = "";
+        return;
+      }
+
+      const status = normalizePremiumStatus(request.status);
+      const isUnchecked = status === "pending" && String(request.reviewStatus || "unchecked").toLowerCase() !== "checked";
+
+      const badgeClass = status === "approved" ? "badge-success" : status === "rejected" ? "badge-danger" : "badge-warning";
+      const badgeText = status === "approved"
+        ? I18n.l("Onaylandı", "Approved")
+        : status === "rejected"
+          ? I18n.l("Reddedildi", "Rejected")
+          : isUnchecked
+            ? I18n.l("Kontrol edilmedi", "Unchecked")
+            : I18n.l("Bekliyor", "Pending");
+
+      panel.classList.remove("hidden");
+      panel.innerHTML = `
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-black text-primary-dark">${I18n.l("Premium talep durumunuz", "Your premium request status")}</p>
+            <h2 class="mt-1 text-xl font-black text-text-dark">${I18n.translate(request.packageName || "Premium")}</h2>
+            <p class="mt-1 text-sm font-semibold text-text-secondary">
+              ${isUnchecked
+                ? I18n.l("Talebiniz admin panelinde kontrol edilmeyen talepler arasına düştü.", "Your request is now in the admin panel as an unchecked request.")
+                : I18n.l("Talebinizin durumu güncellendi.", "Your request status has been updated.")}
+            </p>
+          </div>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>
+      `;
+    }
+
+    function renderPackages() {
+      document.querySelector("#packageGrid").innerHTML = premiumPackages.map((p)=>`<article class="package-card user-card p-5 ${p.popular?"is-popular":""}">${p.popular?`<span class="popular-ribbon">${I18n.l("EN POPÜLER","MOST POPULAR")}</span>`:""}<h2 class="text-2xl font-black text-text-dark">${I18n.translate(p.name)}</h2><p class="mt-3 text-4xl font-black text-primary-dark">${p.price}</p><p class="mt-3 min-h-[48px] text-sm font-bold text-text-secondary">${I18n.translate(p.content)}</p><ul class="mt-5 grid gap-2 text-sm font-bold text-text-dark">${p.features.map(f=>`<li>✓ ${I18n.translate(f)}</li>`).join("")}</ul><button class="btn btn-primary mt-6 w-full" data-select-package="${p.id}">${I18n.l("Seç","Select")}</button></article>`).join("");
+      document.querySelectorAll("[data-select-package]").forEach((button)=>button.addEventListener("click",()=>{selectedPackage=premiumPackages.find(p=>p.id===button.dataset.selectPackage);document.querySelector("#checkoutTitle").textContent=I18n.l(`${I18n.translate(selectedPackage.name)} paketi için ödeme bilgilerini onaylayın.`, `Confirm payment details for the ${I18n.translate(selectedPackage.name)} package.`);document.querySelector("#checkoutModal").classList.add("is-open")}));
+    }
     Api.premiumPackages().then((packages) => {
-      document.querySelector("#packageGrid").innerHTML = packages.map((p)=>`<article class="package-card user-card p-5 ${p.popular?"is-popular":""}">${p.popular?'<span class="popular-ribbon">EN POPÜLER</span>':""}<h2 class="text-2xl font-black text-text-dark">${p.name}</h2><p class="mt-3 text-4xl font-black text-primary-dark">${p.price}</p><p class="mt-3 min-h-[48px] text-sm font-bold text-text-secondary">${p.content}</p><ul class="mt-5 grid gap-2 text-sm font-bold text-text-dark">${p.features.map(f=>`<li>✓ ${f}</li>`).join("")}</ul><button class="btn btn-primary mt-6 w-full" data-select-package="${p.id}">Seç</button></article>`).join("");
-      document.querySelectorAll("[data-select-package]").forEach((button)=>button.addEventListener("click",()=>{selectedPackage=packages.find(p=>p.id===button.dataset.selectPackage);document.querySelector("#checkoutTitle").textContent=`${selectedPackage.name} paketi için ödeme bilgilerini onaylayın.`;document.querySelector("#checkoutModal").classList.add("is-open")}));
+      premiumPackages = packages;
+      renderPremiumRequestStatusPanel();
+      renderPackages();
     });
     document.querySelector("#cancelCheckout").addEventListener("click",()=>document.querySelector("#checkoutModal").classList.remove("is-open"));
     Validation.bind("#checkoutForm");
-    document.querySelector("#checkoutForm").addEventListener("submit", async (event)=>{event.preventDefault();if(!Validation.validateForm(event.currentTarget))return;await Api.requestPremium({packageId:selectedPackage.id,source:"premium-page"});Toast.show("Talebiniz alındı! Admin onayından sonra erişiminiz açılacak.",{type:"success",duration:5200});document.querySelector("#checkoutModal").classList.remove("is-open");});
+    document.querySelector("#checkoutForm").addEventListener("submit", async (event)=>{event.preventDefault();if(!Validation.validateForm(event.currentTarget))return;await Api.requestPremium({packageId:selectedPackage.id,source:"premium-page"});renderPremiumRequestStatusPanel();Toast.show(I18n.l("Talebiniz alındı! Admin onayından sonra erişiminiz açılacak.","Your request has been received! Access will open after admin approval."),{type:"success",duration:5200});document.querySelector("#checkoutModal").classList.remove("is-open");});
+    window.addEventListener("localechange", () => {
+      renderPremiumRequestStatusPanel();
+      renderPackages();
+    });
   </script>
 </body>
 </html>

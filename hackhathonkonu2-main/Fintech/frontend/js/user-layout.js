@@ -12,6 +12,13 @@
       callback?.();
       return;
     }
+    if (name === "I18n" && !window.I18N_LOCALES) {
+      const localesScript = document.createElement("script");
+      localesScript.src = "../js/i18n-locales.js";
+      localesScript.onload = () => loadBonusScript(name, callback);
+      document.body.appendChild(localesScript);
+      return;
+    }
     const script = document.createElement("script");
     script.src = `../js/${name === "Notifications" ? "notifications" : name === "I18n" ? "i18n" : "export"}.js`;
     script.onload = () => callback?.();
@@ -30,7 +37,6 @@
     const root = document.querySelector(config.root || "#userPage");
     if (!root) return;
     root.innerHTML = `
-      <div class="hidden border-emerald-200 border-amber-200 border-red-200 bg-emerald-50 bg-amber-50 bg-red-50 text-emerald-700 text-amber-700 text-red-700"></div>
       <div class="user-shell">
         <aside class="user-sidebar">
           <a class="user-logo" href="dashboard.html"><img src="../assets/logo-fullAcik.png.png" alt="Pro Sicht" class="h-14" data-logo="full" data-logo-base="../assets/"></a>
@@ -45,7 +51,7 @@
         <main class="user-main">
           <header class="user-header">
             <div>
-              <div class="mb-2"><span class="demo-banner">Demo verisi</span></div>
+              <div class="mb-2"><span class="demo-banner" data-i18n="layout.demoDataShort">Demo verisi</span></div>
               <h1 class="text-2xl font-black text-text-dark">${config.title}</h1>
               <p class="text-sm font-medium text-text-secondary">${config.subtitle || ""}</p>
             </div>

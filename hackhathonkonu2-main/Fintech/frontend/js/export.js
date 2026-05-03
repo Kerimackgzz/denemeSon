@@ -106,14 +106,7 @@
     document.querySelectorAll("table.data-table").forEach(addExportControl);
   }
 
-  const observer = new MutationObserver((mutations) => {
-    const hasNewTable = mutations.some((m) =>
-      Array.from(m.addedNodes).some((n) =>
-        n.nodeType === 1 && (n.matches?.("table.data-table") || n.querySelector?.("table.data-table"))
-      )
-    );
-    if (hasNewTable) enhanceTables();
-  });
+  const observer = new MutationObserver(() => enhanceTables());
   document.addEventListener("DOMContentLoaded", () => {
     enhanceTables();
     observer.observe(document.body, { childList: true, subtree: true });

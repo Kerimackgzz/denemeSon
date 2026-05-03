@@ -1,4 +1,12 @@
 (function () {
+  function L(trValue, enValue) {
+    return window.I18n?.l ? window.I18n.l(trValue, enValue) : trValue;
+  }
+
+  function T(value) {
+    return window.I18n?.translate ? window.I18n.translate(value) : value;
+  }
+
   const fallbackPackages = [
     { id: "basic-ai", name: "Temel Analiz", price: "₺499/ay", features: ["AI finansal analiz", "Markdown rapor", "Aylık yenileme"] },
     { id: "expert", name: "Uzman Görüşü", price: "₺999/ay", features: ["Uzman yorumlu rapor", "Risk önerileri", "Öncelikli inceleme"] },
@@ -63,10 +71,10 @@
     if (!grid) return;
     grid.innerHTML = packages().map((item) => `
       <button class="package-card user-card p-4 text-left ${item.popular ? "is-popular" : ""} ${item.id === selectedId ? "ring-2 ring-primary" : ""}" data-premium-package="${item.id}" type="button">
-        ${item.popular ? '<span class="popular-ribbon">EN POPÜLER</span>' : ""}
-        <h3 class="text-xl font-black text-text-dark">${item.name}</h3>
+        ${item.popular ? `<span class="popular-ribbon">${L("EN POPÜLER", "MOST POPULAR")}</span>` : ""}
+        <h3 class="text-xl font-black text-text-dark">${T(item.name)}</h3>
         <p class="mt-3 text-3xl font-black text-primary-dark">${item.price}</p>
-        <ul class="mt-4 grid gap-2 text-sm font-bold text-text-secondary">${item.features.map((feature) => `<li>✓ ${feature}</li>`).join("")}</ul>
+        <ul class="mt-4 grid gap-2 text-sm font-bold text-text-secondary">${item.features.map((feature) => `<li>✓ ${T(feature)}</li>`).join("")}</ul>
       </button>`).join("");
     grid.querySelectorAll("[data-premium-package]").forEach((button) => {
       button.addEventListener("click", () => renderPackages(button.dataset.premiumPackage));
@@ -78,18 +86,18 @@
     const button = document.querySelector("#premiumRequestBtn");
     if (button) {
       button.disabled = true;
-      button.innerHTML = '<span class="spinner"></span> Talep gönderiliyor';
+      button.innerHTML = `<span class="spinner"></span> ${L("Talep gönderiliyor", "Sending request")}`;
     }
     try {
       await window.Api.requestPremium({ packageId: selected, source: "modal" });
-      window.Toast.show("Talebiniz alındı! Admin onayından sonra erişiminiz açılacak.", { type: "success", duration: 5200 });
+      window.Toast.show(L("Talebiniz alındı! Admin onayından sonra erişiminiz açılacak.", "Your request has been received! Access will open after admin approval."), { type: "success", duration: 5200 });
       close();
     } catch (error) {
-      window.Toast.show("Talep gönderilemedi. Lütfen tekrar deneyin.", { type: "error" });
+      window.Toast.show(L("Talep gönderilemedi. Lütfen tekrar deneyin.", "Request could not be sent. Please try again."), { type: "error" });
     } finally {
       if (button) {
         button.disabled = false;
-        button.innerHTML = '<i data-lucide="send" class="h-5 w-5"></i> Talep Gönder';
+        button.innerHTML = `<i data-lucide="send" class="h-5 w-5"></i> ${L("Talep Gönder", "Send Request")}`;
         if (window.lucide) window.lucide.createIcons();
       }
     }

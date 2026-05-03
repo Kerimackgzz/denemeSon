@@ -22,6 +22,13 @@
       callback?.();
       return;
     }
+    if (name === "I18n" && !window.I18N_LOCALES) {
+      const localesScript = document.createElement("script");
+      localesScript.src = "../js/i18n-locales.js";
+      localesScript.onload = () => loadBonusScript(name, callback);
+      document.body.appendChild(localesScript);
+      return;
+    }
     const script = document.createElement("script");
     script.src = `../js/${name === "Notifications" ? "notifications" : name === "I18n" ? "i18n" : "export"}.js`;
     script.onload = () => callback?.();
@@ -59,13 +66,12 @@
     const root = document.querySelector(config.root || "#adminPage");
     if (!root) return;
     root.innerHTML = `
-      <div class="hidden border-emerald-200 border-amber-200 border-red-200 bg-emerald-50 bg-amber-50 bg-red-50 text-emerald-700 text-amber-700 text-red-700"></div>
       <div class="admin-shell">
         ${sidebar(config.active)}
         <div class="admin-main">
           <header class="admin-header">
             <div>
-              <div class="mb-2"><span class="demo-banner">Demo verisi - gerçek mali veri değildir</span></div>
+              <div class="mb-2"><span class="demo-banner" data-i18n="layout.demoData">Demo verisi - gerçek mali veri değildir</span></div>
               <h1 class="text-2xl font-black text-text-dark">${config.title}</h1>
               <p class="text-sm font-medium text-text-secondary">${config.subtitle || ""}</p>
             </div>
@@ -74,7 +80,10 @@
           <main class="admin-content">${config.content || ""}</main>
         </div>
       </div>`;
-    const pendingPremium = (window.MockData?.premiumRequests || []).filter((item) => item.status === "Bekliyor").length;
+    const pendingPremium = (window.MockData?.premiumRequests || []).filter((item) => {
+      const status = String(item.status || "").toLocaleLowerCase("tr-TR");
+      return status === "bekliyor" || status === "pending";
+    }).length;
     document.querySelectorAll("[data-premium-badge]").forEach((node) => {
       node.textContent = pendingPremium;
       node.classList.toggle("hidden", pendingPremium === 0);

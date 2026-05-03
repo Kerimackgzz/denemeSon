@@ -1,5 +1,11 @@
 (function () {
   const Utils = {
+    locale() {
+      return window.I18n?.locale || window.localStorage.getItem("locale") || "tr";
+    },
+    intlLocale() {
+      return this.locale() === "en" ? "en-US" : "tr-TR";
+    },
     qs(selector, root = document) {
       return root.querySelector(selector);
     },
@@ -7,18 +13,18 @@
       return Array.from(root.querySelectorAll(selector));
     },
     formatCurrency(value) {
-      return new Intl.NumberFormat("tr-TR", {
+      return new Intl.NumberFormat(this.intlLocale(), {
         style: "currency",
         currency: "TRY",
         maximumFractionDigits: 0
       }).format(Number(value || 0));
     },
     formatNumber(value) {
-      return new Intl.NumberFormat("tr-TR").format(Number(value || 0));
+      return new Intl.NumberFormat(this.intlLocale()).format(Number(value || 0));
     },
     formatDate(value) {
       if (!value) return "-";
-      return new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium" }).format(new Date(value));
+      return new Intl.DateTimeFormat(this.intlLocale(), { dateStyle: "medium" }).format(new Date(value));
     },
     debounce(fn, delay = 250) {
       let timer;

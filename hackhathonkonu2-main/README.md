@@ -63,19 +63,45 @@ localStorage.setItem("apiBaseUrl", "http://127.0.0.1:8001")
 
 ## AI Prompt Stratejisi
 
-Finansal analiz promptu kısa, yapılandırılmış ve jüri demosunda okunabilir çıktı üretmeye odaklanır:
+Platformdaki AI entegrasyonu üç ana akışa ayrılır: belge alan çıkarımı, finansal analiz ve analiz çıktısından sunum üretimi. Promptlar kısa, kontrollü ve jüri demosunda tekrar edilebilir çıktı verecek şekilde tasarlanmıştır.
 
-- Rol: profesyonel Türk finansal analist.
-- Girdi: şirket adı, sektör, özet mali veriler, borç, özkaynak, karlılık ve nakit akışı.
-- Çıktı: güçlü yönler, zayıf yönler, riskler, likidite, borç/özkaynak dengesi ve öneriler.
+### Finansal Analiz Promptu
 
-OCR/document parse promptu belge içinden firma bilgilerini JSON alanlarına çıkarmaya odaklanır:
+Finansal analiz promptu, modeli profesyonel bir Türk finansal analist rolüne sokar ve firmaya ait sayısal verileri tek bir kontrollü payload içinde verir.
 
-- Şirket unvanı, vergi no, sicil no, kuruluş tarihi, faaliyet alanı.
-- Yetkili kişi, telefon, e-posta, adres.
-- Ciro, sözleşme bedeli, sözleşme başlangıç/bitiş ve sözleşme türü.
+- Amaç: girilen veya OCR/AI ile doldurulan finansal verilerden okunabilir, karar destek odaklı markdown rapor üretmek.
+- Girdi: şirket adı, sektör, faaliyet/tarihçe, mali özet, bankalar, bekleyen/yapılan tahsilatlar, nakit akışı, borç/alacak vadeleri ve projeler.
+- Hesaplanan sinyaller: likidite oranı, borç/özkaynak dengesi, kâr marjı, riskli tahsilat toplamı ve net nakit akışı.
+- Çıktı başlıkları: `Güçlü Yönler`, `Zayıf Yönler`, `Riskler`, `Likidite Durumu`, `Borç/Özkaynak Dengesi`, `Öneriler`.
+- Kalite kuralı: rapor yalnızca genel yorum üretmez; sayısal veriler, tahsilat riski, borç dengesi ve nakit akışıyla ilişkilendirilmiş pratik öneriler üretir.
 
-AI çağrıları `model`, `prompt`, `responseTimeMs`, çıktı uzunluğu ve başarı/hata bilgisiyle loglanır. Ollama çalışmıyorsa demo akışı bozulmasın diye finansal analiz ve OCR için okunabilir fallback çıktı döner.
+Ollama yanıtında modelin düşünme etiketi üretmesi gibi durumlara karşı `<think>...</think>` blokları temizlenir. Model zaman aşımına uğrarsa veya servis yanıt vermezse, aynı başlık yapısını koruyan hesaplanabilir fallback markdown üretilir. Böylece AI servisi kapalıyken bile finansal rapor ve PPTX akışı kırılmaz.
+
+### OCR / Belge Parse Promptu
+
+OCR/document parse promptu, yüklenen PDF veya görselden şirket bilgilerini alan bazlı JSON formatına çevirmeye odaklanır.
+
+- Amaç: ticaret sicili, vergi levhası, sözleşme veya benzeri belgelerden firma formunu otomatik doldurmak.
+- Çıktı kuralı: modelden yalnızca JSON dönmesi istenir; açıklama veya serbest metin beklenmez.
+- Alanlar: şirket unvanı, vergi no, ticaret sicil no, sektör, yetkili kişi, telefon, e-posta, adres, kuruluş tarihi, tahmini ciro ve sözleşme türü.
+- Kullanıcı kontrolü: AI ile doldurulan tüm alanlar formda işaretlenir ve manuel düzenlemeye açık kalır.
+
+Bu akış hackathon MVP kapsamındadır. Dosya yükleme, LLM destekli parse ve güvenli fallback davranışı sağlar; üretim seviyesi yüksek doğruluk için ek OCR motoru veya belge işleme servisiyle genişletilebilir.
+
+### PPTX Üretim Stratejisi
+
+Ön Sunum akışında sistem önce şirketin son AI analiz raporunu arar. Son rapor yoksa aynı finansal payload ile yeni analiz üretir. Daha sonra `python-pptx` ile profesyonel ve marka uyumlu `.pptx` dosyası oluşturulur.
+
+- Sunum girdileri: temel mali veriler, banka/kredi limitleri, finansal rasyolar, mali yapı özeti ve AI yorumları.
+- Slayt yapısı: AI analizindeki markdown başlıkları slayt bölümlerine dönüştürülür.
+- Dayanıklılık: AI yanıtı yoksa fallback analiz metniyle sunum üretimi devam eder.
+
+### Model, Loglama ve Güvenilirlik
+
+- Model seçimi `OLLAMA_MODEL` ortam değişkeniyle yapılır; varsayılan model backend servisinde tanımlıdır.
+- AI çağrıları `model`, `prompt` özeti, `responseTimeMs`, başarı/hata durumu, çıktı uzunluğu ve ilgili şirket bilgisiyle loglanır.
+- OCR, finansal analiz ve PPTX üretim adımları ayrı log tipleriyle izlenir.
+- Demo güvenilirliği için AI/OCR servis hataları kullanıcıya teknik hata yansıtmaz; sistem kontrollü fallback çıktılarla akışı sürdürür.
 
 ## Zorunlu Akışlar
 
@@ -93,6 +119,24 @@ AI çağrıları `model`, `prompt`, `responseTimeMs`, çıktı uzunluğu ve baş
 - Firma listeleme backend tarafında pagination ile döner.
 - Demo için hafif migration mantığı `main.py` içinde yeni kolon/indexleri mevcut SQLite dosyasına ekler.
 - Hassas veri şifreleme üretim seviyesinde uygulanmamıştır; hackathon MVP kapsamında README'de açıkça belirtilmiştir.
+
+## Değerlendirme Kriterlerine Karşılık
+
+Bu proje jüri değerlendirme başlıklarına doğrudan cevap verecek şekilde hazırlanmıştır:
+
+- Çalışırlık & İşlevsellik: Admin ve kullanıcı panelleri ayrıdır; RBAC, firma CRUD, kullanıcı kayıt/onay, premium talep/onay, finansal veri kaydı, AI analiz ve PPTX indirme akışları uçtan uca gösterilebilir.
+- Tasarım Özgünlüğü & UX: Admin ve kullanıcı tarafında ayrı layout kullanılır; grafikler, tablolar, KPI kartları, tema seçimi, responsive düzen ve kilitli premium alanlar ile demo odaklı modern bir deneyim sunulur.
+- Yapay Zeka Entegrasyonu: OCR/AI form doldurma, finansal analiz promptu, AI destekli uzman yorumu mantığı ve analizden PPTX üretimi aynı veri akışı üstünde çalışır. AI servis hatalarında fallback çıktılarla demo sürekliliği korunur.
+- Loglama & Veritabanı: Auth, CRUD, premium, OCR, AI, PPTX, hata ve client event kayıtları loglanır. SQLite üzerinde indeksler, pagination ve mevcut veriyi silmeden çalışan hafif migration yaklaşımı bulunur.
+- Sunum & Demo: README içindeki demo senaryosu, jüriye problem-çözüm bağını gösterecek sırayla hazırlanmıştır: firma yönetimi, belgeyle doldurma, finansal rapor, finansal durum, PPTX ve premium onay akışı.
+
+## Ek Puan Özellikleri
+
+- Grup / konsolide raporlama: Grup ekranı, holding altında firma seçimi, tekil/konsolide görünüm ve konsolide metrik kartlarıyla demo seviyesinde uygulanmıştır. Backend tarafında grup kaydı bulunur; konsolide rapor görünümü frontend üzerinde çalışır.
+- Karanlık mod / responsive arayüz: Tema değiştirme, admin/user layout uyumu ve mobil kırılımlar mevcuttur.
+- Bildirim sistemi: Kullanıcı premium talebi oluşturduğunda admin bildirimi üretilir; admin onay/red verdiğinde kullanıcıya bildirim düşer.
+- CSV / Excel dışa aktarım: Tablo verileri CSV olarak dışa aktarılır; `XLSX` kütüphanesi sayfada mevcutsa Excel çıktısına da fallback destek verilir.
+- AI prompt dokümantasyonu: Finansal analiz, OCR parse, PPTX üretimi, model/fallback ve loglama stratejisi bu README içinde ayrı başlıklarla dokümante edilmiştir.
 
 ## Demo Senaryosu
 

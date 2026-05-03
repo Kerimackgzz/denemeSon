@@ -1,13 +1,30 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin | Finansal Durum</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <script>window.tailwind=window.tailwind||{};tailwind.config={theme:{extend:{colors:{primary:'#2DBE8E','primary-dark':'#1F8F6A','text-dark':'#1E3A46','text-secondary':'#4A4A4A','bg-main':'#F8FAFB','bg-alt':'#F2F2F2'}}}}</script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "#2DBE8E",
+            "primary-dark": "#1F8F6A",
+            "text-dark": "#1E3A46",
+            "text-secondary": "#4A4A4A",
+            "bg-main": "#F8FAFB",
+            "bg-alt": "#F2F2F2"
+          }
+        }
+      }
+    };
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -15,89 +32,825 @@
 </head>
 <body data-requires-role="admin">
   <div id="adminPage"></div>
+
   <template id="pageTemplate">
     <section class="surface mb-5 p-5">
-      <div class="drop-zone grid cursor-pointer place-items-center p-6 text-center" id="financialStatusUpload">
-        <input id="fsFileInput" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png">
-        <i data-lucide="upload-cloud" class="mb-3 h-9 w-9 text-primary-dark"></i>
-        <p class="font-black text-text-dark">Finansal durum belgesi yükleyin (PDF, JPG, PNG)</p>
-        <p class="mt-1 text-sm font-medium text-text-secondary">OCR sonucu tabloları doldurur; tüm satırlar manuel düzenlenebilir.</p>
+      <div class="grid gap-4 lg:grid-cols-[280px_1fr] lg:items-end">
+        <div>
+          <label class="field-label" for="fsCompanyId" id="companySelectLabel">Firma</label>
+          <select class="select" id="fsCompanyId"></select>
+        </div>
+
+        <div class="drop-zone grid cursor-pointer place-items-center p-6 text-center" id="financialStatusUpload">
+          <input id="fsFileInput" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png,.json,.csv,.xlsx,.xls">
+          <i data-lucide="upload-cloud" class="mb-3 h-9 w-9 text-primary-dark"></i>
+          <p class="font-black text-text-dark" id="uploadTitle">Finansal durum belgesi yükleyin (PDF, JPG, PNG, JSON, CSV, Excel)</p>
+          <p class="mt-1 text-sm font-medium text-text-secondary" id="uploadText">Dosyayı seçin veya bu alana sürükleyin; veriler tabloya basılır ve seçili firmaya kaydedilir.</p>
+        </div>
       </div>
     </section>
+
     <section id="kpiGrid" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4"></section>
+
     <section class="mt-5 grid gap-5 xl:grid-cols-2">
-      <article class="surface p-5"><h2 class="admin-section-title mb-4">Bekleyen Tahsilat</h2><div class="table-wrap"><table class="data-table" id="pendingTable"></table></div></article>
-      <article class="surface p-5"><div class="mb-4 flex items-end justify-between gap-3"><h2 class="admin-section-title">Yapılan Tahsilat</h2><input class="input max-w-[190px]" type="month" id="paidMonth"></div><div class="table-wrap"><table class="data-table" id="paidTable"></table></div></article>
-      <article class="surface p-5"><h2 class="admin-section-title mb-4">Nakit Akış Tablosu</h2><div class="h-80"><canvas id="cashLine"></canvas></div></article>
-      <article class="surface p-5"><h2 class="admin-section-title mb-4">Borç / Alacak</h2><div class="grid gap-4 md:grid-cols-[220px_1fr]"><div class="h-56"><canvas id="debtDonut"></canvas></div><div class="table-wrap"><table class="data-table" id="maturityTable"></table></div></div></article>
-      <article class="surface p-5 xl:col-span-2"><h2 class="admin-section-title mb-4">Bankalar</h2><div class="table-wrap"><table class="data-table" id="banksTable"></table></div></article>
-      <article class="surface p-5"><h2 class="admin-section-title mb-4">Devam Eden / Biten İşler</h2><div class="grid gap-4 md:grid-cols-2"><div class="kanban-col"><h3 class="mb-3 font-black text-primary-dark">Devam Eden</h3><div id="activeProjects" class="grid gap-3"></div></div><div class="kanban-col"><h3 class="mb-3 font-black text-primary-dark">Biten</h3><div id="doneProjects" class="grid gap-3"></div></div></div></article>
-      <article class="surface p-5"><h2 class="admin-section-title mb-4">Mali Veriler</h2><div id="summaryGrid" class="grid gap-3 sm:grid-cols-2"></div></article>
+      <article class="surface p-5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="admin-section-title" id="pendingCollectionsTitle">Bekleyen Tahsilat</h2>
+          <button class="btn btn-secondary" id="exportPending" type="button"><i data-lucide="download" class="h-4 w-4"></i><span id="exportPendingText">Dışa Aktar</span></button>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="pendingTable"></table></div>
+      </article>
+
+      <article class="surface p-5">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <h2 class="admin-section-title" id="paidCollectionsTitle">Yapılan Tahsilat</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input class="input max-w-[190px]" type="month" id="paidMonth">
+            <button class="btn btn-secondary" id="exportPaid" type="button"><i data-lucide="download" class="h-4 w-4"></i><span id="exportPaidText">Dışa Aktar</span></button>
+          </div>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="paidTable"></table></div>
+      </article>
+
+      <article class="surface p-5">
+        <h2 class="admin-section-title mb-4" id="cashFlowTitle">Nakit Akış Tablosu</h2>
+        <div class="h-80"><canvas id="cashLine"></canvas></div>
+      </article>
+
+      <article class="surface p-5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="admin-section-title" id="debtReceivableTitle">Borç / Alacak</h2>
+          <button class="btn btn-secondary" id="exportMaturity" type="button"><i data-lucide="download" class="h-4 w-4"></i><span id="exportMaturityText">Dışa Aktar</span></button>
+        </div>
+        <div class="grid gap-4 md:grid-cols-[220px_1fr]">
+          <div class="h-56"><canvas id="debtDonut"></canvas></div>
+          <div class="table-wrap"><table class="data-table" id="maturityTable"></table></div>
+        </div>
+      </article>
+
+      <article class="surface p-5 xl:col-span-2">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="admin-section-title" id="banksTitle">Bankalar</h2>
+          <button class="btn btn-secondary" id="exportBanks" type="button"><i data-lucide="download" class="h-4 w-4"></i><span id="exportBanksText">Dışa Aktar</span></button>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="banksTable"></table></div>
+      </article>
+
+      <article class="surface p-5">
+        <h2 class="admin-section-title mb-4" id="projectsTitle">Devam Eden / Biten İşler</h2>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="kanban-col">
+            <h3 class="mb-3 font-black text-primary-dark" id="activeProjectsTitle">Devam Eden</h3>
+            <div id="activeProjects" class="grid gap-3"></div>
+          </div>
+          <div class="kanban-col">
+            <h3 class="mb-3 font-black text-primary-dark" id="doneProjectsTitle">Biten</h3>
+            <div id="doneProjects" class="grid gap-3"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="surface p-5">
+        <h2 class="admin-section-title mb-4" id="financialDataTitle">Mali Veriler</h2>
+        <div id="summaryGrid" class="grid gap-3 sm:grid-cols-2"></div>
+      </article>
     </section>
   </template>
-  <script src="../js/utils.js"></script><script src="../js/toast.js"></script><script src="../js/mock-data.js"></script><script src="../js/api.js"></script><script src="../js/auth.js"></script><script src="../js/router.js"></script><script src="../js/charts.js"></script><script src="../js/ocr-upload.js"></script><script src="../js/theme-toggle.js"></script><script src="../js/admin-layout.js"></script>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/router.js"></script>
+  <script src="../js/charts.js"></script>
+  <script src="../js/ocr-upload.js"></script>
+  <script src="../js/export.js"></script>
+  <script src="../js/i18n-locales.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/theme-toggle.js"></script>
+  <script src="../js/admin-layout.js"></script>
+
   <script>
-    AdminLayout.render({ active: "financial-status.html", title: "Firmaların Finansal Durumu", subtitle: "Tahsilat, nakit akışı, banka ve proje özeti", content: document.querySelector("#pageTemplate").innerHTML });
-    function table(id, headers, rows, cells) { document.querySelector(id).innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${cells(row).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>`; }
-    function spark(values) { const max=Math.max(...values, 1); const pts=values.map((v,i)=>`${i*22},${34-(v/max)*28}`).join(" "); return `<svg class="mini-spark" viewBox="0 0 120 36"><polyline points="${pts}" fill="none" stroke="#2DBE8E" stroke-width="3" stroke-linecap="round"/></svg>`; }
-    function enhanceTable(id) {
+    let currentFinancialData = null;
+    let chartInstances = {};
+
+    function currentLocale() {
+      return window.I18n?.locale || localStorage.getItem("locale") || "tr";
+    }
+
+    function isEnglish() {
+      return currentLocale() === "en";
+    }
+
+    function L(tr, en) {
+      return isEnglish() ? en : tr;
+    }
+
+    function renderLayout() {
+      AdminLayout.render({
+        active: "financial-status.html",
+        title: L("Firmaların Finansal Durumu", "Companies Financial Status"),
+        subtitle: L("Tahsilat, nakit akışı, banka ve proje özeti", "Collections, cash flow, bank and project summary"),
+        content: document.querySelector("#pageTemplate").innerHTML
+      });
+    }
+
+    renderLayout();
+
+    function setText(id, tr, en) {
+      const node = document.querySelector(`#${id}`);
+      if (node) node.textContent = L(tr, en);
+    }
+
+    function removeDuplicateExportButtons() {
+      const keepIds = [
+        "exportPending",
+        "exportPaid",
+        "exportMaturity",
+        "exportBanks"
+      ];
+
+      document.querySelectorAll("button, a").forEach((button) => {
+        if (keepIds.includes(button.id)) return;
+
+        const cleanText = button.textContent
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+
+        const isExportButton =
+          cleanText === "dışa aktar" ||
+          cleanText === "export" ||
+          cleanText === "common.export" ||
+          cleanText.includes("dışa aktar") ||
+          cleanText.includes("export");
+
+        if (isExportButton) {
+          button.remove();
+        }
+      });
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function safeNumber(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function parseMoney(value) {
+      const cleaned = String(value || "")
+        .replace(/[^0-9,.-]/g, "")
+        .replace(/\./g, "")
+        .replace(",", ".");
+      const number = Number(cleaned);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function money(value) {
+      try {
+        return Utils.formatCurrency(safeNumber(value));
+      } catch {
+        return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(safeNumber(value));
+      }
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+      try {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return Utils.formatDate(value);
+        return new Intl.DateTimeFormat(isEnglish() ? "en-US" : "tr-TR", { day: "numeric", month: "short", year: "numeric" }).format(date);
+      } catch {
+        return Utils.formatDate(value);
+      }
+    }
+
+    function applyStaticTexts() {
+      document.title = `Admin | ${L("Finansal Durum", "Financial Status")}`;
+      setText("companySelectLabel", "Firma", "Company");
+      setText("uploadTitle", "Finansal durum belgesi yükleyin (PDF, JPG, PNG, JSON, CSV, Excel)", "Upload financial status file (PDF, JPG, PNG, JSON, CSV, Excel)");
+      setText("uploadText", "Dosyayı seçin veya bu alana sürükleyin; veriler tabloya basılır ve seçili firmaya kaydedilir.", "Select or drop a file here; data is rendered into tables and saved for the selected company.");
+      setText("pendingCollectionsTitle", "Bekleyen Tahsilat", "Pending Collections");
+      setText("paidCollectionsTitle", "Yapılan Tahsilat", "Completed Collections");
+      setText("cashFlowTitle", "Nakit Akış Tablosu", "Cash Flow Table");
+      setText("debtReceivableTitle", "Borç / Alacak", "Debt / Receivable");
+      setText("banksTitle", "Bankalar", "Banks");
+      setText("projectsTitle", "Devam Eden / Biten İşler", "Ongoing / Completed Projects");
+      setText("activeProjectsTitle", "Devam Eden", "Ongoing");
+      setText("doneProjectsTitle", "Biten", "Completed");
+      setText("financialDataTitle", "Mali Veriler", "Financial Data");
+      setText("exportPendingText", "Dışa Aktar", "Export");
+      setText("exportPaidText", "Dışa Aktar", "Export");
+      setText("exportMaturityText", "Dışa Aktar", "Export");
+      setText("exportBanksText", "Dışa Aktar", "Export");
+      setTimeout(() => {
+        removeDuplicateExportButtons();
+        lucide.createIcons();
+      }, 0);
+    }
+
+    function translateStatus(status) {
+      const raw = String(status || "").trim().toLowerCase();
+      if (raw === "ödendi" || raw === "odendi" || raw === "paid") return L("Ödendi", "Paid");
+      if (raw === "gecikti" || raw === "overdue" || raw === "late") return L("Gecikti", "Overdue");
+      if (raw === "riskli" || raw === "risky") return L("Riskli", "Risky");
+      if (raw === "bekliyor" || raw === "pending") return L("Bekliyor", "Pending");
+      if (raw === "devam" || raw === "ongoing") return L("Devam", "Ongoing");
+      if (raw === "bitti" || raw === "completed" || raw === "done") return L("Bitti", "Completed");
+      return status || "-";
+    }
+
+    function statusBadge(status) {
+      const raw = String(status || "").trim().toLowerCase();
+      if (["ödendi", "odendi", "paid", "bitti", "completed", "done"].includes(raw)) return "badge-success";
+      if (["gecikti", "overdue", "late", "riskli", "risky"].includes(raw)) return "badge-danger";
+      return "badge-warning";
+    }
+
+    function translateSummaryKey(key) {
+      const trMap = {
+        totalDebt: "Toplam Borç",
+        totalReceivable: "Toplam Alacak",
+        cash: "Nakit",
+        equity: "Özsermaye",
+        revenue: "Gelir",
+        expense: "Gider",
+        profit: "Kâr",
+        activeProjects: "Aktif Projeler",
+        completedProjects: "Tamamlanan Projeler"
+      };
+      const enMap = {
+        totalDebt: "Total Debt",
+        totalReceivable: "Total Receivable",
+        cash: "Cash",
+        equity: "Equity",
+        revenue: "Revenue",
+        expense: "Expense",
+        profit: "Profit",
+        activeProjects: "Active Projects",
+        completedProjects: "Completed Projects"
+      };
+      return isEnglish() ? (enMap[key] || key) : (trMap[key] || key);
+    }
+
+    function table(id, headers, rows, cells) {
+      document.querySelector(id).innerHTML = `
+        <thead><tr>${headers.map((header) => `<th>${safeText(header)}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${(rows || []).map((row) => `<tr>${cells(row).map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}
+        </tbody>
+      `;
+    }
+
+    function spark(values) {
+      const safeValues = Array.isArray(values) ? values.map(Number) : [1];
+      const max = Math.max(...safeValues, 1);
+      const pts = safeValues.map((value, index) => `${index * 22},${34 - (value / max) * 28}`).join(" ");
+      return `<svg class="mini-spark" viewBox="0 0 120 36"><polyline points="${pts}" fill="none" stroke="#2DBE8E" stroke-width="3" stroke-linecap="round"></polyline></svg>`;
+    }
+
+    function tableRowsFromInputs(tableId) {
+      const tableEl = document.querySelector(tableId);
+      if (!tableEl) return [];
+      return Array.from(tableEl.querySelectorAll("tbody tr")).map((tr) => {
+        return Array.from(tr.querySelectorAll("td"))
+          .slice(0, -1)
+          .map((td) => td.querySelector("input")?.value ?? td.textContent.trim());
+      });
+    }
+
+    function readCurrentFinancialStatusPayload() {
+      const existing = currentFinancialData || createUploadDemoFinancialDataset(document.querySelector("#fsCompanyId")?.value);
+      const banks = tableRowsFromInputs("#banksTable").map((row, index) => ({
+        name: row[0] || "",
+        balance: parseMoney(row[1]),
+        creditLimit: parseMoney(row[2]),
+        usage: parseMoney(row[3]),
+        spark: existing?.banks?.[index]?.spark || [1]
+      }));
+      return {
+        summary: existing.summary || {},
+        cashflow: existing.cashflow || {},
+        projects: existing.projects || [],
+        pendingCollections: tableRowsFromInputs("#pendingTable").map((row) => ({
+          customer: row[0] || "",
+          invoiceNo: row[1] || "",
+          amount: parseMoney(row[2]),
+          due: row[3] || "",
+          status: row[4] || "Bekliyor"
+        })),
+        paidCollections: tableRowsFromInputs("#paidTable").map((row) => ({
+          date: row[0] || "",
+          customer: row[1] || "",
+          amount: parseMoney(row[2]),
+          status: row[3] || "Ödendi"
+        })),
+        maturity: tableRowsFromInputs("#maturityTable").map((row) => ({
+          label: row[0] || "",
+          debt: parseMoney(row[1]),
+          receivable: parseMoney(row[2])
+        })),
+        banks
+      };
+    }
+
+    async function saveFinancialStatus() {
+      const companyId = document.querySelector("#fsCompanyId")?.value;
+      if (!companyId) return;
+      const payload = {
+        ...readCurrentFinancialStatusPayload(),
+        __financialReportSystem: "single-source-v2",
+        companyId,
+        savedAt: new Date().toISOString()
+      };
+      if (Api.saveFinancialData) await Api.saveFinancialData(companyId, payload);
+      currentFinancialData = { ...(currentFinancialData || {}), ...payload };
+      localStorage.setItem(`mock-financial-data-${companyId}`, JSON.stringify(currentFinancialData));
+      localStorage.setItem(`financial-status-${companyId}`, JSON.stringify(currentFinancialData));
+      window.Toast?.show(L("Veriler kaydedildi.", "Data saved."), { type: "success" });
+    }
+
+    function createUploadDemoFinancialDataset(companyId) {
+      const company = (window.MockData?.companies || []).find((item) => String(item.id) === String(companyId)) || {};
+      const suffix = company.name ? ` - ${company.name}` : "";
+      return {
+        summary: {
+          totalDebt: 12850000,
+          totalReceivable: 17420000,
+          cash: 5600000,
+          equity: 24600000,
+          revenue: 93500000,
+          expense: 81700000,
+          profit: 11800000,
+          activeProjects: 3,
+          completedProjects: 5
+        },
+        cashflow: {
+          labels: ["Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara", "Oca", "Şub", "Mar", "Nis", "May"],
+          inflow: [4.2, 4.8, 5.1, 5.6, 6.3, 6.8, 7.1, 7.5, 8.2, 8.8, 9.1, 9.6],
+          outflow: [3.1, 3.4, 3.8, 4.0, 4.7, 5.0, 5.4, 5.6, 6.1, 6.4, 6.7, 7.0]
+        },
+        pendingCollections: [
+          { customer: `ABC Ticaret${suffix}`, invoiceNo: "F-1001", amount: 1250000, due: "2026-06-15", status: "Bekliyor" },
+          { customer: `Delta Üretim${suffix}`, invoiceNo: "F-1002", amount: 860000, due: "2026-06-22", status: "Riskli" },
+          { customer: `Kuzey Market${suffix}`, invoiceNo: "F-1003", amount: 540000, due: "2026-07-03", status: "Bekliyor" }
+        ],
+        paidCollections: [
+          { date: "2026-05-02", customer: `Mert Lojistik${suffix}`, amount: 780000, status: "Ödendi" },
+          { date: "2026-05-09", customer: `Nova Perakende${suffix}`, amount: 640000, status: "Ödendi" }
+        ],
+        maturity: [
+          { label: "0-30 gün", debt: 2827000, receivable: 6097000 },
+          { label: "31-60 gün", debt: 3983000, receivable: 5226000 },
+          { label: "61+ gün", debt: 6039000, receivable: 6097000 }
+        ],
+        banks: [
+          { name: "Garanti BBVA", balance: 1683000, creditLimit: 5397000, usage: 3598000, spark: [32, 35, 34, 39, 44, 42] },
+          { name: "İş Bankası", balance: 1122000, creditLimit: 4498000, usage: 2570000, spark: [25, 27, 31, 28, 34, 36] },
+          { name: "Akbank", balance: 841500, creditLimit: 3855000, usage: 2313000, spark: [18, 21, 19, 23, 22, 27] }
+        ],
+        projects: [
+          { name: "ERP entegrasyonu", status: "Devam", amount: 1683000, start: "2026-02-01", end: "2026-08-30" },
+          { name: "İhracat kapasite artışı", status: "Devam", amount: 2244000, start: "2026-03-15", end: "2026-11-30" },
+          { name: "Kredi limit optimizasyonu", status: "Bitti", amount: 561000, start: "2025-11-01", end: "2026-01-30" }
+        ]
+      };
+    }
+
+    function mergeFinancialDataset(base, incoming) {
+      return {
+        ...base,
+        ...(incoming || {}),
+        summary: { ...(base.summary || {}), ...((incoming || {}).summary || {}) },
+        cashflow: { ...(base.cashflow || {}), ...((incoming || {}).cashflow || {}) },
+        pendingCollections: Array.isArray(incoming?.pendingCollections) && incoming.pendingCollections.length ? incoming.pendingCollections : base.pendingCollections,
+        paidCollections: Array.isArray(incoming?.paidCollections) && incoming.paidCollections.length ? incoming.paidCollections : base.paidCollections,
+        maturity: Array.isArray(incoming?.maturity) && incoming.maturity.length ? incoming.maturity : base.maturity,
+        banks: Array.isArray(incoming?.banks) && incoming.banks.length ? incoming.banks : base.banks,
+        projects: Array.isArray(incoming?.projects) && incoming.projects.length ? incoming.projects : base.projects
+      };
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      const lines = String(text || "").split(/\r?\n/).filter((line) => line.trim());
+      if (!lines.length) return rows;
+      const parseLine = (line) => {
+        const cells = [];
+        let cell = "";
+        let quoted = false;
+        for (let i = 0; i < line.length; i += 1) {
+          const char = line[i];
+          if (char === '"' && line[i + 1] === '"') {
+            cell += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = !quoted;
+          } else if ((char === "," || char === ";") && !quoted) {
+            cells.push(cell.trim());
+            cell = "";
+          } else {
+            cell += char;
+          }
+        }
+        cells.push(cell.trim());
+        return cells;
+      };
+      const headers = parseLine(lines[0]);
+      lines.slice(1).forEach((line) => {
+        const cells = parseLine(line);
+        rows.push(Object.fromEntries(headers.map((header, index) => [header, cells[index] || ""])));
+      });
+      return rows;
+    }
+
+    function pick(row, names) {
+      for (const name of names) {
+        if (row[name] !== undefined && row[name] !== "") return row[name];
+      }
+      const normalized = Object.fromEntries(Object.entries(row).map(([key, value]) => [key.toLowerCase().trim(), value]));
+      for (const name of names) {
+        const value = normalized[name.toLowerCase().trim()];
+        if (value !== undefined && value !== "") return value;
+      }
+      return "";
+    }
+
+    function rowsToCollections(rows) {
+      return rows.map((row, index) => ({
+        customer: pick(row, ["Müşteri", "Customer", "Cari", "Firma", "Name"]) || `Müşteri ${index + 1}`,
+        invoiceNo: pick(row, ["Fatura", "Invoice", "Fatura No", "Invoice No"]) || `UP-${index + 1}`,
+        amount: parseMoney(pick(row, ["Tutar", "Amount", "Bedel", "Bütçe", "Budget"])),
+        due: pick(row, ["Vade", "Due", "Due Date", "Bitiş", "Bitiş Tarihi", "End", "End Date", "Tarih"]),
+        status: pick(row, ["Durum", "Status", "Aşama", "Stage"]) || "Bekliyor"
+      })).filter((row) => row.customer || row.amount || row.invoiceNo);
+    }
+
+    function rowsToProjects(rows) {
+      return rows.map((row, index) => ({
+        name: pick(row, ["Proje", "Project", "İş", "İş Adı", "Proje Adı", "Ad", "Name"]) || `Proje ${index + 1}`,
+        status: pick(row, ["Durum", "Status", "Aşama", "Stage"]) || "Devam",
+        amount: parseMoney(pick(row, ["Tutar", "Amount", "Bedel", "Bütçe", "Budget"])),
+        start: pick(row, ["Başlangıç", "Start", "Start Date"]),
+        end: pick(row, ["Bitiş", "Bitiş Tarihi", "End", "End Date", "Tarih"])
+      })).filter((row) => row.name || row.amount);
+    }
+
+    async function parseUploadedFinancialDataset(file, companyId) {
+      const demo = createUploadDemoFinancialDataset(companyId);
+      if (!file) return demo;
+      const name = String(file.name || "").toLowerCase();
+
+      if (name.endsWith(".json")) {
+        try {
+          return mergeFinancialDataset(demo, JSON.parse(await file.text()));
+        } catch {
+          return demo;
+        }
+      }
+
+      if (name.endsWith(".csv")) {
+        const rows = parseCsvRows(await file.text());
+        return mergeFinancialDataset(demo, { pendingCollections: rowsToCollections(rows) });
+      }
+
+      if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        if (!window.XLSX) return demo;
+        try {
+          const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          return mergeFinancialDataset(demo, {
+            pendingCollections: rowsToCollections(rows),
+            projects: rowsToProjects(rows)
+          });
+        } catch {
+          return demo;
+        }
+      }
+
+      if (/\.(pdf|jpe?g|png)$/i.test(name) || ["application/pdf", "image/jpeg", "image/png"].includes(file.type)) {
+        try {
+          if (window.OcrUpload?.handleFinancialStatusUpload) {
+            const ocrData = await OcrUpload.handleFinancialStatusUpload(file);
+            if (ocrData) return mergeFinancialDataset(demo, ocrData);
+          }
+        } catch {
+          return demo;
+        }
+      }
+
+      return demo;
+    }
+
+    async function saveUploadedFinancialDataset(dataset) {
+      const companyId = document.querySelector("#fsCompanyId")?.value;
+      const payload = {
+        ...dataset,
+        __financialReportSystem: "single-source-v2",
+        companyId,
+        savedAt: new Date().toISOString()
+      };
+      currentFinancialData = payload;
+      localStorage.setItem(`mock-financial-data-${companyId}`, JSON.stringify(payload));
+      localStorage.setItem(`financial-status-${companyId}`, JSON.stringify(payload));
+      try {
+        if (Api.saveFinancialData) await Api.saveFinancialData(companyId, payload);
+      } catch {}
+      return payload;
+    }
+
+    function enhanceTable(id, storageKey) {
       const tableEl = document.querySelector(id);
       if (!tableEl) return;
-      tableEl.closest(".surface").querySelector("[data-add-row]")?.remove();
+      tableEl.closest(".surface")?.querySelector("[data-btn-row]")?.remove();
       const head = tableEl.querySelector("thead tr");
-      if (!head.querySelector("[data-action]")) head.insertAdjacentHTML("beforeend", "<th data-action>Aksiyon</th>");
+      if (!head.querySelector("[data-action]")) head.insertAdjacentHTML("beforeend", `<th data-action>${L("Aksiyon", "Action")}</th>`);
+
+      const tableValues = () => {
+        const headers = Array.from(tableEl.querySelectorAll("thead th"))
+          .map((th) => th.textContent.trim())
+          .filter((h) => h !== "Aksiyon" && h !== "Action");
+        return Array.from(tableEl.querySelectorAll("tbody tr")).map((tr) => {
+          const inputs = tr.querySelectorAll("td input");
+          return Object.fromEntries(headers.map((h, i) => [h, inputs[i]?.value || ""]));
+        });
+      };
+
+      const save = () => {
+        if (storageKey) localStorage.setItem(storageKey, JSON.stringify(tableValues()));
+      };
+
       function wire(tr) {
-        if (!tr.querySelector("[data-remove-row]")) tr.insertAdjacentHTML("beforeend", `<td><button class="btn btn-danger icon-btn" data-remove-row type="button"><i data-lucide="trash-2"></i></button></td>`);
+        if (!tr.querySelector("[data-remove-row]")) {
+          tr.insertAdjacentHTML("beforeend", `<td><button class="btn btn-danger icon-btn" data-remove-row type="button"><i data-lucide="trash-2"></i></button></td>`);
+        }
         Array.from(tr.children).slice(0, -1).forEach((td) => {
           if (td.querySelector("input")) return;
           const value = td.textContent.trim();
-          td.innerHTML = `<input class="input min-w-[130px]" value="${value.replaceAll('"', "&quot;")}">`;
+          td.innerHTML = `<input class="input min-w-[130px]" value="${safeText(value)}">`;
+          td.querySelector("input").addEventListener("input", save);
         });
-        tr.querySelector("[data-remove-row]").onclick = () => tr.remove();
+        tr.querySelector("[data-remove-row]").onclick = () => { tr.remove(); save(); };
       }
+
       tableEl.querySelectorAll("tbody tr").forEach(wire);
+      const btnRow = document.createElement("div");
+      btnRow.className = "flex flex-wrap gap-2 mt-3";
+      btnRow.dataset.btnRow = "";
       const add = document.createElement("button");
-      add.className = "btn btn-secondary mt-3";
-      add.dataset.addRow = "";
+      add.className = "btn btn-secondary";
       add.type = "button";
-      add.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> Satır Ekle`;
+      add.innerHTML = `<i data-lucide="plus" class="h-4 w-4"></i> ${L("Satır Ekle", "Add Row")}`;
       add.onclick = () => {
         const count = tableEl.querySelectorAll("thead th").length - 1;
         const tr = document.createElement("tr");
         tr.innerHTML = Array.from({ length: count }, () => "<td></td>").join("");
         tableEl.querySelector("tbody").appendChild(tr);
         wire(tr);
+        save();
         lucide.createIcons();
       };
-      tableEl.closest(".surface").appendChild(add);
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "btn btn-primary";
+      saveBtn.type = "button";
+      saveBtn.innerHTML = `<i data-lucide="save" class="h-4 w-4"></i> ${L("Kaydet", "Save")}`;
+      saveBtn.onclick = async () => { save(); await saveFinancialStatus(); };
+      btnRow.appendChild(add);
+      btnRow.appendChild(saveBtn);
+      tableEl.closest(".surface")?.appendChild(btnRow);
     }
+
+    function destroyCharts() {
+      Object.values(chartInstances).forEach((chart) => chart?.destroy());
+      chartInstances = {};
+    }
+
+    function chartTextColor() {
+      return document.body.classList.contains("dark") ? "#F8FAFC" : "#1E3A46";
+    }
+
+    function renderCashChart(data) {
+      const ctx = document.querySelector("#cashLine");
+      const color = chartTextColor();
+      chartInstances.cash = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: data.cashflow.labels,
+          datasets: [{
+            label: L("Net Nakit", "Net Cash"),
+            data: data.cashflow.inflow.map((value, index) => (value - data.cashflow.outflow[index]) * 1000000),
+            tension: 0.35,
+            fill: true,
+            borderWidth: 4,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color, font: { weight: "bold" } } } },
+          scales: {
+            x: { ticks: { color, font: { weight: "bold" } }, grid: { color: "rgba(148, 163, 184, 0.18)" } },
+            y: { ticks: { color, font: { weight: "bold" } }, grid: { color: "rgba(148, 163, 184, 0.18)" } }
+          }
+        }
+      });
+    }
+
+    function renderDebtChart(data) {
+      const ctx = document.querySelector("#debtDonut");
+      const color = chartTextColor();
+      chartInstances.debt = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: [L("Toplam Borç", "Total Debt"), L("Toplam Alacak", "Total Receivable")],
+          datasets: [{ data: [data.summary.totalDebt, data.summary.totalReceivable], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color, font: { weight: "bold" } } } }
+        }
+      });
+    }
+
+    function exportRows(filename, rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        Toast.show(L("Dışa aktarılacak kayıt bulunamadı.", "No records available to export."), { type: "warning", title: L("Boş kayıt", "Empty record") });
+        return;
+      }
+      Export.csv(filename, rows);
+    }
+
     function renderStatus(data) {
-      const pending = data.pendingCollections.reduce((s,r)=>s+Number(r.amount || 0),0), paid = data.paidCollections.reduce((s,r)=>s+Number(r.amount || 0),0);
-      const netCash = (data.cashflow.inflow.at(-1) - data.cashflow.outflow.at(-1)) * 1000000;
-      const ratio = (data.summary.totalDebt / data.summary.totalReceivable).toFixed(2);
-      const kpis = [["Toplam Bekleyen Tahsilat", Utils.formatCurrency(pending), "warning", "wallet"], ["Bu Ay Yapılan Tahsilat", Utils.formatCurrency(paid), "success", "circle-check"], ["Net Nakit Akışı", Utils.formatCurrency(netCash), "info", "activity"], ["Borç/Alacak Oranı", ratio, "danger", "scale"]];
-      document.querySelector("#kpiGrid").innerHTML = kpis.map(([t,v,b,i])=>`<article class="surface kpi-card"><div class="relative z-10 flex justify-between gap-3"><div><p class="text-sm font-black text-text-secondary">${t}</p><p class="mt-3 text-2xl font-black text-text-dark">${v}</p></div><div class="kpi-icon"><i data-lucide="${i}"></i></div></div><span class="badge badge-${b} mt-4">Canlı demo</span></article>`).join("");
-      table("#pendingTable", ["Müşteri","Fatura","Tutar","Vade","Durum"], data.pendingCollections, r => [r.customer, r.invoiceNo || "-", Utils.formatCurrency(r.amount), Utils.formatDate(r.due), r.status]);
-      table("#paidTable", ["Tarih","Müşteri","Tutar","Durum"], data.paidCollections, r => [Utils.formatDate(r.date), r.customer, Utils.formatCurrency(r.amount), r.status]);
-      table("#maturityTable", ["Vade","Borç","Alacak"], data.maturity, r => [r.label, Utils.formatCurrency(r.debt), Utils.formatCurrency(r.receivable)]);
-      table("#banksTable", ["Banka","Bakiye","Kredi Limiti","Kullanım","Trend"], data.banks, b => [b.name, Utils.formatCurrency(b.balance), Utils.formatCurrency(b.creditLimit), Utils.formatCurrency(b.usage), spark(b.spark || [1])]);
-      Charts.line(document.querySelector("#cashLine"), data.cashflow.labels, data.cashflow.inflow.map((v,i)=>(v-data.cashflow.outflow[i])*1000000), "Net Nakit");
-      Charts.doughnut(document.querySelector("#debtDonut"), ["Toplam Borç", "Toplam Alacak"], [data.summary.totalDebt, data.summary.totalReceivable]);
-      document.querySelector("#activeProjects").innerHTML = data.projects.filter(p=>p.status==="Devam").map(p=>`<div class="rounded-xl bg-bg-main p-3"><p class="font-black">${p.name}</p><p class="text-sm text-text-secondary">${Utils.formatCurrency(p.amount)} � ${Utils.formatDate(p.end)}</p></div>`).join("");
-      document.querySelector("#doneProjects").innerHTML = data.projects.filter(p=>p.status==="Bitti").map(p=>`<div class="rounded-xl bg-bg-main p-3"><p class="font-black">${p.name}</p><p class="text-sm text-text-secondary">${Utils.formatCurrency(p.amount)} � tamamlandı</p></div>`).join("");
-      document.querySelector("#summaryGrid").innerHTML = Object.entries(data.summary).slice(0,8).map(([k,v])=>`<div class="rounded-xl bg-bg-main p-3"><p class="text-xs font-black uppercase text-text-secondary">${k}</p><p class="mt-1 font-black text-text-dark">${Utils.formatCurrency(v)}</p></div>`).join("");
-      ["#pendingTable", "#paidTable", "#maturityTable", "#banksTable"].forEach(enhanceTable);
+      currentFinancialData = mergeFinancialDataset(createUploadDemoFinancialDataset(document.querySelector("#fsCompanyId")?.value), data || {});
+      const view = currentFinancialData;
+      applyStaticTexts();
+      destroyCharts();
+
+      const pending = view.pendingCollections.reduce((sum, row) => sum + safeNumber(row.amount), 0);
+      const paid = view.paidCollections.reduce((sum, row) => sum + safeNumber(row.amount), 0);
+      const netCash = (view.cashflow.inflow.at(-1) - view.cashflow.outflow.at(-1)) * 1000000;
+      const ratio = view.summary.totalReceivable ? (view.summary.totalDebt / view.summary.totalReceivable).toFixed(2) : "0.00";
+      const kpis = [
+        [L("Toplam Bekleyen Tahsilat", "Total Pending Collections"), money(pending), "warning", "wallet"],
+        [L("Bu Ay Yapılan Tahsilat", "Collections This Month"), money(paid), "success", "circle-check"],
+        [L("Net Nakit Akışı", "Net Cash Flow"), money(netCash), "info", "activity"],
+        [L("Borç/Alacak Oranı", "Debt/Receivable Ratio"), ratio, "danger", "scale"]
+      ];
+
+      document.querySelector("#kpiGrid").innerHTML = kpis.map(([title, value, badge, icon]) => `
+        <article class="surface kpi-card">
+          <div class="relative z-10 flex justify-between gap-3">
+            <div><p class="text-sm font-black text-text-secondary">${safeText(title)}</p><p class="mt-3 text-2xl font-black text-text-dark">${safeText(value)}</p></div>
+            <div class="kpi-icon"><i data-lucide="${icon}"></i></div>
+          </div>
+          <span class="badge badge-${badge} mt-4">${L("Canlı demo", "Live demo")}</span>
+        </article>`).join("");
+
+      table("#pendingTable", [L("Müşteri", "Customer"), L("Fatura", "Invoice"), L("Tutar", "Amount"), L("Vade", "Due Date"), L("Durum", "Status")], view.pendingCollections, (row) => [
+        safeText(row.customer), safeText(row.invoiceNo || "-"), safeText(money(row.amount)), safeText(formatDate(row.due)), `<span class="badge ${statusBadge(row.status)}">${safeText(translateStatus(row.status))}</span>`
+      ]);
+      table("#paidTable", [L("Tarih", "Date"), L("Müşteri", "Customer"), L("Tutar", "Amount"), L("Durum", "Status")], view.paidCollections, (row) => [
+        safeText(formatDate(row.date)), safeText(row.customer), safeText(money(row.amount)), `<span class="badge ${statusBadge(row.status)}">${safeText(translateStatus(row.status))}</span>`
+      ]);
+      table("#maturityTable", [L("Vade", "Maturity"), L("Borç", "Debt"), L("Alacak", "Receivable")], view.maturity, (row) => [
+        safeText(row.label), safeText(money(row.debt)), safeText(money(row.receivable))
+      ]);
+      table("#banksTable", [L("Banka", "Bank"), L("Bakiye", "Balance"), L("Kredi Limiti", "Credit Limit"), L("Kullanım", "Usage"), L("Trend", "Trend")], view.banks, (bank) => [
+        safeText(bank.name), safeText(money(bank.balance)), safeText(money(bank.creditLimit)), safeText(money(bank.usage)), spark(bank.spark || [1])
+      ]);
+
+      renderCashChart(view);
+      renderDebtChart(view);
+
+      document.querySelector("#activeProjects").innerHTML = view.projects
+        .filter((project) => String(project.status || "").toLowerCase() === "devam")
+        .map((project) => `<div class="rounded-xl bg-bg-main p-3"><p class="font-black">${safeText(project.name)}</p><p class="text-sm text-text-secondary">${safeText(money(project.amount))} · ${safeText(formatDate(project.end))}</p></div>`)
+        .join("");
+      document.querySelector("#doneProjects").innerHTML = view.projects
+        .filter((project) => String(project.status || "").toLowerCase() === "bitti")
+        .map((project) => `<div class="rounded-xl bg-bg-main p-3"><p class="font-black">${safeText(project.name)}</p><p class="text-sm text-text-secondary">${safeText(money(project.amount))} · ${L("tamamlandı", "completed")}</p></div>`)
+        .join("");
+      document.querySelector("#summaryGrid").innerHTML = Object.entries(view.summary).slice(0, 9).map(([key, value]) => `
+        <div class="rounded-xl bg-bg-main p-3"><p class="text-xs font-black uppercase text-text-secondary">${safeText(translateSummaryKey(key))}</p><p class="mt-1 font-black text-text-dark">${safeText(money(value))}</p></div>
+      `).join("");
+
+      const companyId = document.querySelector("#fsCompanyId")?.value || "default";
+      [
+        ["#pendingTable", `fs-${companyId}-pending`],
+        ["#paidTable", `fs-${companyId}-paid`],
+        ["#maturityTable", `fs-${companyId}-maturity`],
+        ["#banksTable", `fs-${companyId}-banks`]
+      ].forEach(([id, key]) => enhanceTable(id, key));
+
+      removeDuplicateExportButtons();
       lucide.createIcons();
     }
-    Api.financialStatus("cmp-1").then(renderStatus);
-    document.querySelector("#financialStatusUpload").addEventListener("click", () => document.querySelector("#fsFileInput").click());
-    document.querySelector("#fsFileInput").addEventListener("change", async (event) => {
-      const data = await OcrUpload.handleFinancialStatusUpload(event.target.files[0]);
-      if (!data) return;
-      renderStatus({ ...MockData.financial, pendingCollections: data.pendingCollections, banks: data.banks });
-      Toast.show("Finansal durum tablolari AI ile dolduruldu; manuel d�zenleme a�ik.", { type: "success" });
-    });
+
+    function bindEvents() {
+      const fsCompanySelect = document.querySelector("#fsCompanyId");
+      const uploadArea = document.querySelector("#financialStatusUpload");
+      const fileInput = document.querySelector("#fsFileInput");
+
+      if (fsCompanySelect) {
+        fsCompanySelect.onchange = () => {
+          Api.financialStatus(fsCompanySelect.value).then(renderStatus);
+        };
+      }
+
+      async function handleFinancialStatusFile(file) {
+        if (!file) return;
+        const companyId = document.querySelector("#fsCompanyId")?.value;
+        try {
+          const uploadedDataset = await parseUploadedFinancialDataset(file, companyId);
+          const savedPayload = await saveUploadedFinancialDataset(uploadedDataset);
+          renderStatus(savedPayload);
+          Toast.show(L("Belge/veri seti okundu ve seçili firmaya kaydedildi.", "File/data set was read and saved for the selected company."), { type: "success" });
+        } catch {
+          const fallback = createUploadDemoFinancialDataset(companyId);
+          const savedPayload = await saveUploadedFinancialDataset(fallback);
+          renderStatus(savedPayload);
+          Toast.show(L("Dosya okunamadı; demo veri seti seçili firmaya kaydedildi.", "File could not be read; demo data set was saved for the selected company."), { type: "info" });
+        }
+      }
+
+      if (uploadArea && fileInput) {
+        uploadArea.onclick = () => fileInput.click();
+        fileInput.onchange = async (event) => {
+          await handleFinancialStatusFile(event.target.files[0]);
+          event.target.value = "";
+        };
+        uploadArea.ondragover = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          uploadArea.classList.add("ring-2", "ring-primary");
+        };
+        uploadArea.ondragleave = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          uploadArea.classList.remove("ring-2", "ring-primary");
+        };
+        uploadArea.ondrop = async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          uploadArea.classList.remove("ring-2", "ring-primary");
+          await handleFinancialStatusFile(event.dataTransfer.files[0]);
+        };
+      }
+
+      if (!window.__financialStatusDropProtectionBound) {
+        window.__financialStatusDropProtectionBound = true;
+        window.addEventListener("dragover", (event) => event.preventDefault());
+        window.addEventListener("drop", (event) => {
+          if (!event.target.closest?.("#financialStatusUpload")) event.preventDefault();
+        });
+      }
+
+      document.querySelector("#exportPending").onclick = () => exportRows("pending-collections.csv", currentFinancialData?.pendingCollections || []);
+      document.querySelector("#exportPaid").onclick = () => exportRows("completed-collections.csv", currentFinancialData?.paidCollections || []);
+      document.querySelector("#exportMaturity").onclick = () => exportRows("debt-receivable.csv", currentFinancialData?.maturity || []);
+      document.querySelector("#exportBanks").onclick = () => exportRows("banks.csv", currentFinancialData?.banks || []);
+      removeDuplicateExportButtons();
+    }
+
+    const originalSetLocale = window.I18n?.setLocale?.bind(window.I18n);
+    if (window.I18n && originalSetLocale) {
+      I18n.setLocale = function (locale) {
+        originalSetLocale(locale);
+        renderLayout();
+        fillCompanySelect();
+        bindEvents();
+        if (currentFinancialData) renderStatus(currentFinancialData);
+        removeDuplicateExportButtons();
+        lucide.createIcons();
+      };
+    }
+
+    function fillCompanySelect() {
+      const fsCompanySelect = document.querySelector("#fsCompanyId");
+      if (fsCompanySelect && window.MockData?.companies) {
+        fsCompanySelect.innerHTML = window.MockData.companies.map((company) => `<option value="${company.id}">${safeText(company.name)}</option>`).join("");
+      }
+    }
+
+    applyStaticTexts();
+    fillCompanySelect();
+    bindEvents();
+
+    const firstCompanyId = document.querySelector("#fsCompanyId")?.value || "cmp-001";
+    Api.financialStatus(firstCompanyId).then(renderStatus);
   </script>
 </body>
 </html>
-

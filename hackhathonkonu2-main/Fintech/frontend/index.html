@@ -28,7 +28,7 @@
         </div>
         <div data-field>
           <label class="field-label" for="password">Şifre</label>
-          <input class="input" id="password" name="password" type="password" autocomplete="current-password" data-validate="required|password" placeholder="En az 6 karakter">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" data-validate="required|password" placeholder="En az 6 karakter" data-i18n-placeholder="En az 6 karakter">
         </div>
         <label class="flex items-center gap-2 text-sm font-semibold text-text-secondary">
           <input class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary" id="remember" name="remember" type="checkbox">
@@ -40,7 +40,25 @@
       <div class="mt-6 rounded-xl bg-bg-main p-4 text-sm text-text-secondary">
         <p class="font-bold text-text-dark">Demo hesapları</p>
         <p class="mt-1">Admin: admin@prosicht.com / admin123</p>
-        <p>Kullanıcı: user@firma.com / user123</p>
+        <div class="mt-6 rounded-xl bg-bg-main p-4 text-sm text-text-secondary">
+  <p class="font-bold text-text-dark">Demo hesapları</p>
+
+  <p class="mt-1">
+    <span class="font-black text-text-dark">Admin:</span>
+    admin@prosicht.com / admin123
+  </p>
+
+  <p>
+    <span class="font-black text-text-dark">Nova Tekstil:</span>
+    selin@novatekstil.com / user123
+  </p>
+
+  <p>
+    <span class="font-black text-text-dark">Mavi Lojistik:</span>
+    baran@mavilojistik.com / user123
+    <span class="ml-1 font-bold text-amber-600">(onay bekliyor)</span>
+  </p>
+</div>
       </div>
 
       <p class="mt-6 text-center text-sm text-text-secondary">
@@ -50,6 +68,8 @@
     </section>
   </main>
 
+  <script src="js/i18n-locales.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/toast.js"></script>
   <script src="js/validation.js"></script>
