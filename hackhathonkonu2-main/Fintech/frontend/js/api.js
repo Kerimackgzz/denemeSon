@@ -18,12 +18,28 @@
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
     const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    if (response.status === 401) {
+      const err = new Error("Oturum süresi dolmuş veya geçersiz token");
+      err.isUnauthorized = true;
+      throw err;
+    }
     if (!response.ok) {
       const message = await response.text();
       throw new Error(message || "API isteği başarısız oldu.");
     }
     const contentType = response.headers.get("content-type") || "";
     return contentType.includes("application/json") ? response.json() : response.blob();
+  }
+
+  function clearSessionAndRedirect() {
+    window.localStorage.removeItem("authToken");
+    window.localStorage.removeItem("authUser");
+    window.localStorage.removeItem("user");
+    window.sessionStorage.removeItem("authToken");
+    window.sessionStorage.removeItem("authUser");
+    window.sessionStorage.removeItem("user");
+    const depth = window.location.pathname.includes("/admin/") || window.location.pathname.includes("/user/") ? "../" : "";
+    window.location.href = `${depth}index.html`;
   }
 
   function runFallback(fallback, ms = 0) {
@@ -37,6 +53,10 @@
     try {
       return await request(path, options);
     } catch (error) {
+      if (error.isUnauthorized) {
+        clearSessionAndRedirect();
+        return;
+      }
       devLog("Mock API kullanılıyor:", path, error.message);
       return runFallback(fallback, 80);
     }

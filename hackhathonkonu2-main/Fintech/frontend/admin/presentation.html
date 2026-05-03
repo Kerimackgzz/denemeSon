@@ -34,30 +34,51 @@
     AdminLayout.render({ active: "presentation.html", title: "On Sunum", subtitle: ".pptx üretimi ve marka uyumlu slayt önizleme", content: document.querySelector("#pageTemplate").innerHTML });
     const slides = ["Kapak", "Temel mali veriler", "Bankadaki genel durum + kredi limitleri", "Finansal rasyolar", "Mali yapı özeti + trendler", "AI yorum / özet slayt"];
     const companySelect = document.querySelector("#companyId");
-    companySelect.innerHTML = MockData.companies.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+
+    let companiesCache = [];
+
+    async function loadCompanies() {
+      try {
+        const data = await Api.companies();
+        companiesCache = data.rows || [];
+      } catch {
+        companiesCache = MockData.companies;
+      }
+      companySelect.innerHTML = companiesCache.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+      renderSlides();
+    }
+
     function renderSlides() {
-      const company = MockData.companies.find(c=>c.id===companySelect.value) || MockData.companies[0];
+      const company = companiesCache.find(c=>c.id===companySelect.value) || companiesCache[0] || { name: "Firma" };
       const html = slides.map((title, index)=>`<article class="slide-thumb"><strong>${index+1}. ${title}</strong><div class="mt-4"><p class="text-sm font-black text-text-dark">${index===0?company.name:title}</p><p class="mt-2 text-xs font-semibold text-text-secondary">Pro Sicht finansal analiz sunumu</p></div><span class="mt-4 h-1.5 rounded-full bg-primary"></span></article>`).join("");
       document.querySelector("#slideGrid").innerHTML = html;
       document.querySelector("#modalSlides").innerHTML = html;
       document.querySelector("#slideList").innerHTML = slides.map((s,i)=>`<li class="rounded-xl bg-bg-main p-4 font-black text-text-dark">${i+1}. ${s}</li>`).join("");
     }
-    renderSlides();
+
+    loadCompanies();
     companySelect.addEventListener("change", renderSlides);
     document.querySelector("#previewBtn").addEventListener("click", () => document.querySelector("#previewModal").classList.add("is-open"));
     document.querySelector("#closePreview").addEventListener("click", () => document.querySelector("#previewModal").classList.remove("is-open"));
     document.querySelector("#generateBtn").addEventListener("click", async () => {
       const loading = document.querySelector("#pptxLoading");
       loading.classList.remove("hidden");
+      const companyId = companySelect.value;
+      const company = companiesCache.find(c=>c.id===companyId) || companiesCache[0];
       try {
-        const company = MockData.companies.find(c=>c.id===companySelect.value) || MockData.companies[0];
-        await PptxGenerator.generateRealPPTX(company, MockData.financial);
-        Api.log("ai.pptx.generate", { type: "AI", companyId: company.id, responseTimeMs: 1200, realPptx: true });
+        const blob = await Api.generatePptx(companyId);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${company ? company.name : "sunum"}_sunum.pptx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        Api.log("ai.pptx.generate", { type: "AI", companyId, responseTimeMs: 0, realPptx: true });
         loading.classList.add("hidden");
-        Toast.show("Sunum dosyası hazırlandı.", { type: "success" });
+        Toast.show("Sunum dosyası hazırlandı ve indiriliyor.", { type: "success" });
       } catch (error) {
         loading.classList.add("hidden");
-        Toast.show("Sunum üretilemedi. Lütfen tekrar deneyin.", { type: "error" });
+        Toast.show("Sunum üretilemedi: " + error.message, { type: "error" });
         Api.log("error.pptx.generate", { type: "Hata", status: "error", message: error.message });
       }
     });

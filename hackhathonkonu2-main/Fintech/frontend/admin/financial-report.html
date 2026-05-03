@@ -146,7 +146,19 @@
     });
 
     const companySelect = document.querySelector("#companyId");
-    companySelect.innerHTML = MockData.companies.map((company) => `<option value="${company.id}">${company.name}</option>`).join("");
+
+    async function loadCompanies() {
+      let companies;
+      try {
+        const data = await Api.companies();
+        companies = data.rows || [];
+      } catch {
+        companies = MockData.companies;
+      }
+      if (!companies.length) companies = MockData.companies;
+      companySelect.innerHTML = companies.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+      Api.financialReport(companySelect.value).then(renderData);
+    }
 
     function moneyInput(name, value) {
       const input = document.querySelector(`[name="${name}"]`);
@@ -230,7 +242,8 @@
       lucide.createIcons();
     }
 
-    Api.financialReport(companySelect.value).then(renderData);
+    loadCompanies();
+    companySelect.addEventListener("change", () => Api.financialReport(companySelect.value).then(renderData));
     const reportFile = document.querySelector("#financialReportFile");
     document.querySelector("#mockUpload").addEventListener("click", () => reportFile.click());
     reportFile.addEventListener("change", async () => {

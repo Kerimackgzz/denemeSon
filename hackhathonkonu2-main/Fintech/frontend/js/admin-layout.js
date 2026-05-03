@@ -59,6 +59,7 @@
     const root = document.querySelector(config.root || "#adminPage");
     if (!root) return;
     root.innerHTML = `
+      <div class="hidden border-emerald-200 border-amber-200 border-red-200 bg-emerald-50 bg-amber-50 bg-red-50 text-emerald-700 text-amber-700 text-red-700"></div>
       <div class="admin-shell">
         ${sidebar(config.active)}
         <div class="admin-main">

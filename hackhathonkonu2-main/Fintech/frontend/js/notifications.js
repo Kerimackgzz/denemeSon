@@ -126,11 +126,20 @@
     });
   }
 
+  let _lastUnread = -1;
+
+  function initIfChanged() {
+    const unread = getItems().filter((item) => !item.read).length;
+    if (unread === _lastUnread) return;
+    _lastUnread = unread;
+    init();
+  }
+
   document.addEventListener("click", () => {
     document.querySelectorAll("[data-notification-dropdown]").forEach((node) => node.classList.add("hidden"));
   });
   document.addEventListener("DOMContentLoaded", init);
-  window.addEventListener("notificationschange", init);
-  window.setInterval(init, 5000);
+  window.addEventListener("notificationschange", () => { _lastUnread = -1; init(); });
+  window.setInterval(initIfChanged, 30000);
   window.Notifications = { init, getItems, addNotification, getUserNotifications, markAsRead };
 })();

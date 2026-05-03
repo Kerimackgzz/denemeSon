@@ -16,6 +16,7 @@ from database import (
     SessionLocal, engine, Base,
     User, Company, PendingCompany, Group, FinancialReport,
     Contract, Subscription, FinancialProcess, PremiumRequest, Notification, Log,
+    UserSession,
     seed_data,
 )
 import services
@@ -117,8 +118,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 # ---------- Auth ----------
 security = HTTPBearer(auto_error=False)
-# token -> user dict (bellek içi oturum)
+# token -> user dict (bellek içi önbellek; DB'ye kalıcı olarak da yazılır)
 _sessions: dict[str, dict] = {}
+
+# Uygulama başladığında DB'deki mevcut oturumları belleğe yükle
+with SessionLocal() as _startup_db:
+    Base.metadata.create_all(bind=engine)
+    for _s in _startup_db.query(UserSession).all():
+        _sessions[_s.token] = _s.user_data
 
 
 def get_db():
@@ -197,6 +204,9 @@ def login(payload: dict, db: Session = Depends(get_db)):
         "unlockedFeatures": user.unlocked_features or [],
     }
     _sessions[token] = user_dict
+    # Kalıcı session: backend restart sonrası da geçerli kalır
+    db.merge(UserSession(token=token, user_data=user_dict))
+    db.commit()
 
     add_log(db, "auth.login", user.email, {"role": user.role})
     logger.info(f"Login: {user.email}")
@@ -933,9 +943,9 @@ def list_logs(
 # ===== OCR =====
 
 @app.post("/api/ocr/parse")
-async def parse_ocr(file: UploadFile = File(...), current=Depends(require_role("user", "admin")), db: Session = Depends(get_db)):
+def parse_ocr(file: UploadFile = File(...), current=Depends(require_role("user", "admin")), db: Session = Depends(get_db)):
     started = time.perf_counter()
-    content = await file.read()
+    content = file.file.read()
 
     # Metin tabanlı dosyaysa direkt oku, değilse AI'ya başlık ver
     try:

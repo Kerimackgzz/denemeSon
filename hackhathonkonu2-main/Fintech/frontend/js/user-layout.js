@@ -30,6 +30,7 @@
     const root = document.querySelector(config.root || "#userPage");
     if (!root) return;
     root.innerHTML = `
+      <div class="hidden border-emerald-200 border-amber-200 border-red-200 bg-emerald-50 bg-amber-50 bg-red-50 text-emerald-700 text-amber-700 text-red-700"></div>
       <div class="user-shell">
         <aside class="user-sidebar">
           <a class="user-logo" href="dashboard.html"><img src="../assets/logo-fullAcik.png.png" alt="Pro Sicht" class="h-14" data-logo="full" data-logo-base="../assets/"></a>

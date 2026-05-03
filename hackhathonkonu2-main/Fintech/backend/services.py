@@ -1,6 +1,7 @@
 import ollama
 import logging
 import os
+import re
 from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt
@@ -10,6 +11,10 @@ logger = logging.getLogger(__name__)
 
 # Kurulu modeller: qwen:latest (4B hızlı), qwen3.6:35b-a3b (35B MoE, kaliteli)
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.6:35b-a3b")
+
+# Ollama bağlantı/okuma zaman aşımı (saniye)
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))
+_ollama_client = ollama.Client(timeout=OLLAMA_TIMEOUT)
 
 
 def get_ai_analysis(data: dict) -> str:
@@ -34,14 +39,18 @@ Aşağıdaki başlıklar altında analiz yaz:
 ## Öneriler"""
 
     try:
-        response = ollama.chat(
+        response = _ollama_client.chat(
             model=OLLAMA_MODEL,
             messages=[
                 {"role": "system", "content": "Sen profesyonel bir Türk finansal analistsin. Kısa, net ve yapılandırılmış raporlar yazarsın."},
                 {"role": "user", "content": prompt}
-            ]
+            ],
+            think=False,
         )
-        return response.message.content
+        content = response.message.content or ""
+        # Modelin düşünme tokenlarını (<think>…</think>) temizle
+        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+        return content
     except Exception as e:
         logger.error(f"Ollama hatası ({OLLAMA_MODEL}): {e}")
         return f"""## Güçlü Yönler
@@ -142,13 +151,14 @@ Belge içeriği:
 }}"""
 
     try:
-        response = ollama.chat(
+        response = _ollama_client.chat(
             model=OLLAMA_MODEL,
-            messages=[{"role": "user", "content": prompt}]
+            messages=[{"role": "user", "content": prompt}],
+            think=False,
         )
-        content = response.message.content.strip()
+        content = re.sub(r"<think>.*?</think>", "", response.message.content or "", flags=re.DOTALL).strip()
         # JSON bloğunu bul
-        import json, re
+        import json
         match = re.search(r'\{.*\}', content, re.DOTALL)
         if match:
             return json.loads(match.group())

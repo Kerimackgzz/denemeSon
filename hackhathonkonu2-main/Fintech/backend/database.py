@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine, Column, Integer, String, Float, JSON, ForeignKey
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from datetime import datetime
+from datetime import datetime, timezone
 
 DATABASE_URL = "sqlite:///./fintech.db"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
@@ -143,6 +143,13 @@ class Log(Base):
     detail = Column(JSON, nullable=True)
     user = Column(String, index=True)
     created_at = Column(String, default=lambda: datetime.utcnow().isoformat(), index=True)
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+    token = Column(String, primary_key=True)
+    user_data = Column(JSON, nullable=False)
+    created_at = Column(String, default=lambda: datetime.now(timezone.utc).isoformat())
 
 
 def seed_data(db):
